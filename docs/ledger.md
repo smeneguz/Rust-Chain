@@ -293,3 +293,11 @@
 - **What:** `Blockchain::check_block_coinbase` checks position, height and amount of the coinbase.
 - **Why / evidence:** a producer could pay itself any amount, so the supply was not bounded by the genesis block.
 - **Outcome:** a coinbase above the fees, out of place or built for another height is rejected, and one equal to the fees is accepted.
+
+## Proof of Work
+
+### Proof of Work metadata
+
+- **What:** added the `BlockMetadata::PoW` variant, with difficulty and nonce included in the block hash.
+- **Why / evidence:** the proof must be bound to the block, so changing the nonce has to change the hash.
+- **Outcome:** a test checks that two nonces produce different metadata hashes.

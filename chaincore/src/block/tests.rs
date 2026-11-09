@@ -117,3 +117,17 @@ fn rejects_a_block_signed_by_another_key() {
 
     assert!(!block.is_valid());
 }
+
+#[test]
+fn proof_of_work_metadata_changes_with_the_nonce() {
+    let first = BlockMetadata::PoW {
+        difficulty: 8,
+        nonce: 1,
+    };
+    let second = BlockMetadata::PoW {
+        difficulty: 8,
+        nonce: 2,
+    };
+
+    assert_ne!(first.hash(), second.hash());
+}
