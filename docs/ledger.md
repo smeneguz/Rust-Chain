@@ -369,3 +369,11 @@
 - **What:** requests start `SYNC_OVERLAP` blocks below the tip, a gossiped block with an unknown parent triggers a request, and the announcement height follows a chain that became shorter.
 - **Why / evidence:** asking only for the blocks above the local tip cannot connect two different chains. A reorganization can also lower the height, which would have silenced the announcements of new blocks. The overlap limits the depth of a fork that a node can recover from.
 - **Outcome:** a test connects a node to a peer with a heavier chain and finds it adopted.
+
+## Light client
+
+### Merkle root
+
+- **What:** added `merkle_root`, which reduces a list of hashes to one by hashing pairs level by level.
+- **Why / evidence:** a full node gains nothing from a tree compared with hashing the list, because it reads every transaction anyway. The tree is needed only by a client that wants to check one transaction without the others.
+- **Outcome:** tests check that the root depends on each leaf and on their order.

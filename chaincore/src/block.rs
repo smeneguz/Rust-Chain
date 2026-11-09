@@ -21,6 +21,7 @@ use crate::{
 };
 
 pub mod block_metadata;
+pub mod merkle;
 
 pub const MAX_TRANSACTIONS_PER_BLOCK: usize = 1024;
 
