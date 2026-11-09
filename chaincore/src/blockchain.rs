@@ -57,7 +57,21 @@ impl Blockchain {
             return false;
         }
 
-        true
+        block
+            .transactions
+            .iter()
+            .all(|tx| self.has_authorized_inputs(tx))
+    }
+
+    pub fn has_authorized_inputs(&self, tx: &Transaction) -> bool {
+        tx.inputs
+            .iter()
+            .all(|input| match self.utxo_set.get_utxo_for_input(input) {
+                Ok(utxo) => {
+                    utxo.output.recipient == input.public_key && input.verify(&input.public_key)
+                }
+                Err(_) => false,
+            })
     }
 
     pub fn get_outputs_for_transaction_inputs(
@@ -491,6 +505,14 @@ impl Blockchain {
                 );
                 return false;
             }
+        }
+
+        if !self.has_authorized_inputs(tx) {
+            warn!(
+                "Transaction {} discarded because an input is not authorized",
+                tx_hash
+            );
+            return false;
         }
 
         true

@@ -237,3 +237,11 @@
 - **What:** added `Transaction::coinbase` and the `coinbase_block_index` field, included in the hash, and used them for the Proof of Authority reward.
 - **Why / evidence:** a coinbase has no inputs, so its hash depended only on its outputs. Two blocks by the same validator with the same total fee produced the same hash and the same UTXO reference, and `UtxoSet::add_utxo` dropped the second payment: on a running node the balance reached 935 instead of 940.
 - **Outcome:** a test pays one validator twice with the same fee and finds both payments. Lifted from the deliberate flaws kept for the course, together with an explanation in the slides. The block index in a coinbase is not validated against the block, like the other coinbase checks kept for the course.
+
+## Validation
+
+### Ownership of the spent outputs
+
+- **What:** `Blockchain::has_authorized_inputs` checks that the key in each input owns the output and that the signature is valid, for mempool transactions and for blocks.
+- **Why / evidence:** nothing compared the input key with the output recipient or verified the signature, so any client could spend any output. Tests reproduced the theft before the check existed.
+- **Outcome:** both forms of theft are rejected, in the mempool and in blocks.

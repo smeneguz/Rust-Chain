@@ -356,3 +356,73 @@ fn returns_the_blocks_from_a_height_up_to_a_limit() {
     assert_eq!(blocks[0].index, 2);
     assert_eq!(chain.get_blocks_from(2, 10).len(), 2);
 }
+
+fn pay(recipient: &KeyPair, amount: u64) -> TransactionOutput {
+    TransactionOutput {
+        amount,
+        recipient: recipient.public_key.clone(),
+    }
+}
+
+fn create_block(chain: &Blockchain, transactions: Vec<Transaction>, author: &KeyPair) -> Block {
+    Block::new(
+        chain.current_index() + 1,
+        chain.get_current_block().hash,
+        transactions,
+        BlockMetadata::None,
+        &author.public_key,
+        &author.private_key,
+    )
+}
+
+fn spend_genesis(
+    chain: &Blockchain,
+    claimed: &KeyPair,
+    signer: &KeyPair,
+    outputs: Vec<TransactionOutput>,
+) -> Transaction {
+    Transaction::new(
+        vec![TransactionInput::new(
+            chain.get_current_block().transactions[0].hash,
+            0,
+            &claimed.public_key,
+            &signer.private_key,
+        )],
+        outputs,
+    )
+}
+
+#[test]
+fn rejects_a_transaction_spending_the_output_of_another_key() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let thief = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let theft = spend_genesis(&chain, &thief, &thief, vec![pay(&thief, 100)]);
+
+    assert!(!chain.add_transaction(theft));
+}
+
+#[test]
+fn rejects_a_transaction_with_a_forged_signature() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let thief = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let theft = spend_genesis(&chain, &owner, &thief, vec![pay(&thief, 100)]);
+
+    assert!(!chain.add_transaction(theft));
+}
+
+#[test]
+fn rejects_a_block_spending_the_output_of_another_key() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let thief = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let theft = spend_genesis(&chain, &thief, &thief, vec![pay(&thief, 100)]);
+    let block = create_block(&chain, vec![theft], &thief);
+
+    assert!(!chain.add_block(block));
+    assert_eq!(chain.current_index(), 0);
+}

@@ -1,0 +1,7 @@
+# Validation
+
+A node treats everything it receives as untrusted, because it can come from any client. These are the rules applied to transactions and blocks.
+
+## Transactions
+
+Every input must spend an existing, unspent output. The public key in the input must be the recipient of that output, and the signature must match that key. The same check applies to the transactions of a received block.
