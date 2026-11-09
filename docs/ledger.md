@@ -64,6 +64,12 @@
 - **Why / evidence:** an output is spent whole, so the excess has to go back to the sender. The fee is whatever the outputs leave uncovered.
 - **Outcome:** tests cover a transfer with change, one without, and a sender without enough funds.
 
+### Node console
+
+- **What:** `rustchain run` reads commands from standard input through `console::execute`, starting with `balance`.
+- **Why / evidence:** nodes do not talk to each other yet, so the terminal is the only way to reach a running node. The main thread was idle and the chain was already behind a mutex.
+- **Outcome:** tests call `execute` directly, without starting a node. A line that cannot be read is reported and the console keeps reading.
+
 ## Network
 
 ### Network draft removed

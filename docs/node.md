@@ -19,3 +19,9 @@ The genesis file must be identical on every node. `Genesis::block` builds the fi
 `rustchain run <directory>` reads `config.json` and `genesis.json` from the directory, builds the chain from the genesis block and starts the engine named in the genesis file. Set `RUST_LOG=info` to see the blocks being added.
 
 The Proof of Authority engine is selected with `"engine": "poa"`. Its configuration holds `block_time`, in milliseconds, and the hex encoded public keys of the `validators`. A node whose identity is not listed runs without producing blocks.
+
+## Console
+
+While the node runs, the main thread reads commands from standard input and shares the chain with the consensus thread through the same mutex. If standard input closes, the node keeps running.
+
+`balance` prints the balance of the node identity, and `balance <public key>` the balance of any key.

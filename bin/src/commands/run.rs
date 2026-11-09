@@ -1,5 +1,6 @@
 use std::{
     error::Error,
+    io::{self, BufRead},
     path::Path,
     sync::{Arc, Mutex},
     thread,
@@ -16,6 +17,8 @@ use crate::config::{
     config::{parse_public_key, Config},
     genesis::{ConsensusSettings, Genesis},
 };
+
+mod console;
 
 #[derive(Parser, Debug)]
 #[command()]
@@ -41,8 +44,8 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
 
     match genesis.consensus {
         ConsensusSettings::Dummy { wait } => consensus.start_consensus(
-            DummyConsensus::new(key_pair, Duration::from_millis(wait)),
-            blockchain,
+            DummyConsensus::new(key_pair.clone(), Duration::from_millis(wait)),
+            Arc::clone(&blockchain),
         ),
         ConsensusSettings::Poa {
             block_time,
@@ -56,7 +59,14 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
 
             poa.set_signer(&key_pair);
 
-            consensus.start_consensus(poa, blockchain);
+            consensus.start_consensus(poa, Arc::clone(&blockchain));
+        }
+    }
+
+    for line in io::stdin().lock().lines() {
+        match line {
+            Ok(line) => println!("{}", console::execute(&line, &blockchain, &key_pair)),
+            Err(error) => println!("Invalid input: {}", error),
         }
     }
 
