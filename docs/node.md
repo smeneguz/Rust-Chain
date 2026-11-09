@@ -32,4 +32,4 @@ While the node runs, the main thread reads commands from standard input and shar
 
 `send <public key> <amount> <fee>` builds a transfer from the outputs of the node identity and adds it to the mempool. The amounts move when a block includes the transaction. Any excess over `amount + fee` returns to the sender as change. The mempool holds at most one pending transaction per output, so a second transfer that needs an output already reserved is rejected until a block includes the first one.
 
-The Proof of Work engine is selected with `"engine": "pow"`. Its configuration holds the `difficulty`, in leading zero bits, and the `reward` of each block. A node with `"mining": false` in `config.json` verifies and relays blocks without mining.
+The Proof of Work engine is selected with `"engine": "pow"`. Its configuration holds the initial `difficulty`, in leading zero bits, the `reward` of each block, the target `block_time` in milliseconds and the `adjustment_interval` in blocks. A node with `"mining": false` in `config.json` verifies and relays blocks without mining.

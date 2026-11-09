@@ -43,3 +43,9 @@ A miner searches for a nonce such that the block hash starts with at least `diff
 `Consensus` holds the chain lock for the whole of a `step`, so `ProofOfWork::step` tries a limited number of nonces and keeps the candidate between steps. The console and the network can use the chain in between. A candidate built on a block that is no longer the tip is discarded.
 
 A miner is paid a fixed `block_reward` plus the fees of its block, in a coinbase that every block carries.
+
+Every `adjustment_interval` blocks the difficulty is recomputed from the timestamps of the last window, skipping the first window, which would be measured from the genesis timestamp. One bit more if the window took less than half of the target, one bit less if it took more than twice, with a minimum of one. Every node computes the same value from the chain.
+
+`verify_block_in_chain` checks that the declared difficulty is the expected one, and that the timestamp is not older than the previous block nor more than `MAX_FUTURE_DRIFT_MS` in the future, because timestamps are what the adjustment relies on.
+
+With more than one miner two blocks can be found at the same height. A node keeps the one it added first and refuses the descendants of the other, so two miners can remain on different chains.

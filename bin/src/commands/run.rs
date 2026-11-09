@@ -60,7 +60,13 @@ fn create_proof_of_authority(
 }
 
 fn create_proof_of_work(settings: &ConsensusSettings, key_pair: &KeyPair) -> Option<ProofOfWork> {
-    let ConsensusSettings::Pow { difficulty, reward } = settings else {
+    let ConsensusSettings::Pow {
+        difficulty,
+        reward,
+        block_time,
+        adjustment_interval,
+    } = settings
+    else {
         return None;
     };
 
@@ -69,6 +75,8 @@ fn create_proof_of_work(settings: &ConsensusSettings, key_pair: &KeyPair) -> Opt
         ProofOfWorkSettings {
             initial_difficulty: *difficulty,
             block_reward: *reward,
+            target_block_time: Duration::from_millis(*block_time),
+            adjustment_interval: *adjustment_interval,
         },
     ))
 }
@@ -93,7 +101,9 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         blockchain
             .lock()
             .unwrap()
-            .set_block_verifier(Box::new(move |block| rules.verify_block(block)));
+            .set_block_verifier(Box::new(move |chain, block| {
+                rules.verify_block_in_chain(chain, block)
+            }));
     }
 
     let pow = create_proof_of_work(&genesis.consensus, &key_pair);
@@ -103,7 +113,9 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         let mut blockchain = blockchain.lock().unwrap();
 
         blockchain.set_block_reward(pow.block_reward());
-        blockchain.set_block_verifier(Box::new(move |block| rules.verify_block(block)));
+        blockchain.set_block_verifier(Box::new(move |chain, block| {
+            rules.verify_block_in_chain(chain, block)
+        }));
     }
 
     blockchain

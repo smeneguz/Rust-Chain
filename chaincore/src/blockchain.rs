@@ -25,7 +25,7 @@ pub mod utxo_set;
 
 const MAX_PENDING_BLOCKS_PER_HASH: usize = 32;
 
-pub type BlockVerifier = Box<dyn Fn(&Block) -> bool + Send>;
+pub type BlockVerifier = Box<dyn Fn(&Blockchain, &Block) -> bool + Send>;
 
 pub struct Blockchain {
     id: String,
@@ -123,7 +123,7 @@ impl Blockchain {
 
     fn is_accepted_by_verifier(&self, block: &Block) -> bool {
         match &self.block_verifier {
-            Some(verifier) => verifier(block),
+            Some(verifier) => verifier(self, block),
             None => true,
         }
     }

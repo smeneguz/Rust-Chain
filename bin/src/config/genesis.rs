@@ -21,6 +21,8 @@ pub enum ConsensusSettings {
     Pow {
         difficulty: u32,
         reward: u64,
+        block_time: u64,
+        adjustment_interval: u32,
     },
 }
 

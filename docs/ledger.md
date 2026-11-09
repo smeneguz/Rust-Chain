@@ -325,3 +325,9 @@
 - **What:** the genesis file can select `pow`, and `run` starts the engine and registers its rules and its reward before the network starts.
 - **Why / evidence:** every node must apply the same difficulty and reward from the first block.
 - **Outcome:** a node mines blocks and earns the reward from its configuration directory.
+
+### Difficulty adjustment
+
+- **What:** `ProofOfWork::expected_difficulty` recomputes the difficulty every `adjustment_interval` blocks. `ConsensusAlgorithm::verify_block_in_chain` lets an engine check a block against the chain, and `BlockVerifier` receives the chain.
+- **Why / evidence:** a fixed difficulty cannot follow the hash power of the network. The rule must be deterministic and checkable from the chain alone, otherwise a miner could declare an easier target. The timestamp limits stop a miner from lowering the difficulty with invented times.
+- **Outcome:** tests cover the adjustment, the wrong difficulty and the far future timestamp.

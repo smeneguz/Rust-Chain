@@ -74,7 +74,7 @@ fn reads_the_proof_of_authority_validators() {
 #[test]
 fn reads_the_proof_of_work_settings() {
     let settings: crate::config::genesis::ConsensusSettings = serde_json::from_str(
-        r#"{ "engine": "pow", "config": { "difficulty": 12, "reward": 50 } }"#,
+        r#"{ "engine": "pow", "config": { "difficulty": 12, "reward": 50, "block_time": 5000, "adjustment_interval": 10 } }"#,
     )
     .unwrap();
 
@@ -83,6 +83,8 @@ fn reads_the_proof_of_work_settings() {
         crate::config::genesis::ConsensusSettings::Pow {
             difficulty: 12,
             reward: 50,
+            block_time: 5000,
+            adjustment_interval: 10,
         }
     ));
 }

@@ -21,6 +21,10 @@ pub trait ConsensusAlgorithm: Send + 'static {
 
     fn verify_block(&self, block: &Block) -> bool;
 
+    fn verify_block_in_chain(&self, _blockchain: &Blockchain, block: &Block) -> bool {
+        self.verify_block(block)
+    }
+
     fn should_produce_block(&self, blockchain: &Blockchain) -> bool;
 
     fn wait(&mut self);

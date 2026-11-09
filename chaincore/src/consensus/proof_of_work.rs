@@ -1,3 +1,4 @@
+use log::info;
 use std::{
     thread::sleep,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -15,6 +16,7 @@ use super::consensus_algorithm::{ConsensusAlgorithm, ConsensusAlgorithmError};
 
 const WAIT_BETWEEN_STEPS: Duration = Duration::from_millis(1);
 const ATTEMPTS_PER_STEP: u64 = 1_000;
+const MAX_FUTURE_DRIFT_MS: u128 = 60_000;
 
 #[derive(Debug)]
 pub struct ProofOfWorkError;
@@ -24,6 +26,8 @@ impl ConsensusAlgorithmError for ProofOfWorkError {}
 pub struct ProofOfWorkSettings {
     pub initial_difficulty: u32,
     pub block_reward: u64,
+    pub target_block_time: Duration,
+    pub adjustment_interval: u32,
 }
 
 pub fn leading_zero_bits(bytes: &[u8]) -> u32 {
@@ -38,6 +42,23 @@ pub fn leading_zero_bits(bytes: &[u8]) -> u32 {
     }
 
     total
+}
+
+pub fn adjust_difficulty(current: u32, elapsed_ms: u128, target_ms: u128) -> u32 {
+    if elapsed_ms < target_ms / 2 {
+        current + 1
+    } else if elapsed_ms > target_ms * 2 {
+        current.saturating_sub(1).max(1)
+    } else {
+        current
+    }
+}
+
+fn now_ms() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
 }
 
 #[derive(Clone)]
@@ -98,6 +119,7 @@ impl Candidate {
 pub struct ProofOfWork {
     author: KeyPair,
     settings: ProofOfWorkSettings,
+    difficulty: u32,
     candidate: Option<Candidate>,
 }
 
@@ -106,12 +128,39 @@ impl ProofOfWork {
         Self {
             author,
             settings,
+            difficulty: settings.initial_difficulty,
             candidate: None,
         }
     }
 
     pub fn block_reward(&self) -> u64 {
         self.settings.block_reward
+    }
+
+    pub fn expected_difficulty(&self, blockchain: &Blockchain, index: u32) -> u32 {
+        let Ok(previous) = blockchain.get_block_with_index(index - 1) else {
+            return self.settings.initial_difficulty;
+        };
+
+        let BlockMetadata::PoW { difficulty, .. } = previous.metadata else {
+            return self.settings.initial_difficulty;
+        };
+
+        let interval = self.settings.adjustment_interval;
+
+        if index <= interval || index % interval != 0 {
+            return difficulty;
+        }
+
+        let Ok(first) = blockchain.get_block_with_index(index - interval) else {
+            return difficulty;
+        };
+
+        adjust_difficulty(
+            difficulty,
+            previous.timestamp.saturating_sub(first.timestamp),
+            self.settings.target_block_time.as_millis() * (interval - 1) as u128,
+        )
     }
 
     fn build_candidate(
@@ -135,11 +184,8 @@ impl ProofOfWork {
             index,
             previous_block_hash,
             transactions,
-            timestamp: SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_millis(),
-            difficulty: self.settings.initial_difficulty,
+            timestamp: now_ms(),
+            difficulty: self.difficulty,
             nonce: 0,
         }
     }
@@ -169,6 +215,21 @@ impl ConsensusAlgorithm for ProofOfWork {
         block.is_valid() && leading_zero_bits(block.hash.as_bytes()) >= difficulty
     }
 
+    fn verify_block_in_chain(&self, blockchain: &Blockchain, block: &Block) -> bool {
+        let BlockMetadata::PoW { difficulty, .. } = block.metadata else {
+            return false;
+        };
+
+        let Ok(previous) = blockchain.get_block_with_index(block.index - 1) else {
+            return false;
+        };
+
+        self.verify_block(block)
+            && difficulty == self.expected_difficulty(blockchain, block.index)
+            && block.timestamp >= previous.timestamp
+            && block.timestamp <= now_ms() + MAX_FUTURE_DRIFT_MS
+    }
+
     fn should_produce_block(&self, blockchain: &Blockchain) -> bool {
         blockchain.is_initialized()
     }
@@ -188,8 +249,15 @@ impl ConsensusAlgorithm for ProofOfWork {
             Some(candidate) if candidate.previous_block_hash == tip => candidate,
             _ => {
                 let entries = self.select_mempool_entries_for_block(blockchain.get_mempool());
+                let index = blockchain.current_index() + 1;
+                let difficulty = self.expected_difficulty(blockchain, index);
 
-                self.build_candidate(blockchain.current_index() + 1, tip, entries)
+                if difficulty != self.difficulty {
+                    info!("Mining difficulty is now {}", difficulty);
+                    self.difficulty = difficulty;
+                }
+
+                self.build_candidate(index, tip, entries)
             }
         };
 
