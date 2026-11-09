@@ -7,7 +7,7 @@ use std::{
 use tokio::time::sleep;
 
 use crate::{
-    block::Block,
+    block::{block_metadata::BlockMetadata, Block},
     blockchain::Blockchain,
     crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, KeyPair},
     network::NetworkSettings,
@@ -44,12 +44,17 @@ fn create_chain(owner: &KeyPair) -> Arc<Mutex<Blockchain>> {
     )))
 }
 
-fn start_node(listen_address: &str, peers: Vec<String>, chain: &Arc<Mutex<Blockchain>>) {
+fn start_node(
+    listen_address: &str,
+    peers: Vec<String>,
+    chain: &Arc<Mutex<Blockchain>>,
+    identity: &KeyPair,
+) {
     let settings = NetworkSettings {
         listen_address: String::from(listen_address),
         peers,
     };
-    let network = Network::new(settings, Arc::clone(chain)).unwrap();
+    let network = Network::new(settings, Arc::clone(chain), identity.public_key.clone()).unwrap();
 
     tokio::spawn(network.run());
 }
@@ -76,8 +81,8 @@ async fn propagates_a_transaction_to_a_peer() {
     let second = create_chain(&owner);
     let address = free_address();
 
-    start_node(&address, vec![], &first);
-    start_node(&free_address(), vec![address], &second);
+    start_node(&address, vec![], &first, &owner);
+    start_node(&free_address(), vec![address], &second, &recipient);
 
     {
         let mut chain = first.lock().unwrap();
@@ -88,4 +93,34 @@ async fn propagates_a_transaction_to_a_peer() {
     }
 
     assert!(wait_until(|| second.lock().unwrap().get_mempool_length() == 1).await);
+}
+
+fn add_block(chain: &Arc<Mutex<Blockchain>>, author: &KeyPair) {
+    let mut chain = chain.lock().unwrap();
+    let block = Block::new(
+        chain.current_index() + 1,
+        chain.get_current_block().hash,
+        vec![],
+        BlockMetadata::PoA,
+        &author.public_key,
+        &author.private_key,
+    );
+
+    assert!(chain.add_block(block));
+}
+
+#[tokio::test]
+async fn propagates_a_produced_block_to_a_peer() {
+    let producer = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let first = create_chain(&producer);
+    let second = create_chain(&producer);
+    let address = free_address();
+
+    start_node(&address, vec![], &first, &producer);
+    start_node(&free_address(), vec![address], &second, &other);
+
+    add_block(&first, &producer);
+
+    assert!(wait_until(|| second.lock().unwrap().current_index() == 1).await);
 }

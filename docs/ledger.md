@@ -140,6 +140,12 @@
 - **Why / evidence:** reading the mempool on a timer leaves the console and `Blockchain` unaware of the network.
 - **Outcome:** a test sends a transfer on one node and finds it in the mempool of a peer.
 
+### Block propagation
+
+- **What:** the node publishes the blocks whose author is its own identity and adds the blocks it receives to the chain.
+- **Why / evidence:** gossipsub already forwards messages through the mesh, so a node only has to publish what it created. Filtering by author also prevents announcing again the blocks obtained from others.
+- **Outcome:** a test produces a block on one node and finds it on a peer.
+
 ## Consensus
 
 ### Running flag set before the production thread starts

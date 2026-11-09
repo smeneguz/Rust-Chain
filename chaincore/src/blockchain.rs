@@ -249,6 +249,15 @@ impl Blockchain {
             .ok_or(BlockValidationError::InvalidBlockIndex(index))
     }
 
+    pub fn get_blocks_from(&self, index: u32, limit: usize) -> Vec<Block> {
+        self.blocks
+            .iter()
+            .filter(|block| block.index >= index)
+            .take(limit)
+            .cloned()
+            .collect()
+    }
+
     pub fn add_block(&mut self, block: Block) -> bool {
         debug!("Adding block with hash {}", block.print_hash());
 

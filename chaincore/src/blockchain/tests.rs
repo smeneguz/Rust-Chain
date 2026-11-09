@@ -331,3 +331,28 @@ fn rejects_a_transaction_received_twice() {
     assert!(!chain.add_transaction(transfer));
     assert_eq!(chain.get_mempool_length(), 1);
 }
+
+#[test]
+fn returns_the_blocks_from_a_height_up_to_a_limit() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    for index in 1..=3 {
+        let block = Block::new(
+            index,
+            chain.get_current_block().hash,
+            vec![],
+            BlockMetadata::None,
+            &owner.public_key,
+            &owner.private_key,
+        );
+
+        assert!(chain.add_block(block));
+    }
+
+    let blocks = chain.get_blocks_from(2, 1);
+
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(blocks[0].index, 2);
+    assert_eq!(chain.get_blocks_from(2, 10).len(), 2);
+}

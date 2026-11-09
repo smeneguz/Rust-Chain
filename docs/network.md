@@ -15,3 +15,7 @@ The node listens on `/ip4/<host>/tcp/<port>`, from `config.json`, and dials ever
 ## Transaction propagation
 
 Nodes share transactions on the gossipsub topic `rustchain-transactions`. Every `ANNOUNCE_INTERVAL` the node publishes the mempool entries it has not sent or received yet. An entry stays unannounced while no peer is subscribed, so a transaction created before the first connection still reaches the network.
+
+## Block propagation
+
+Each node publishes the blocks it has produced on the topic `rustchain-blocks`, and gossipsub forwards them to the rest of the network. A received block goes through `Blockchain::add_block`. Blocks wait to be announced while no peer is subscribed.

@@ -52,6 +52,7 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
             peers: config.nodes.clone(),
         },
         Arc::clone(&blockchain),
+        key_pair.public_key.clone(),
     );
 
     let mut consensus = Consensus::new();
