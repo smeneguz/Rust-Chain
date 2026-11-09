@@ -1,0 +1,31 @@
+# Ledger
+
+## Repository
+
+### History organized by topic
+
+- **What:** rebuilt the commits that precede the consensus sessions as a sequence by topic: cryptography, transactions, blocks, chain, unspent outputs, mempool. The sample `config/` directory, which held a private key, is gone from every commit.
+- **Why / evidence:** the code is handed to students step by step, and the earlier history was a record of the development, with drafts of later topics.
+- **Outcome:** the resulting code is identical to the previous one. The original history is kept in the local tag `history-original`, without the private key.
+
+## Network
+
+### Network draft removed
+
+- **What:** removed the `network` module (TCP client and server, empty `peer` and `swarm`), the `tokio` and `serde_json` dependencies of `chaincore`, which nothing else used, and the commented-out `libp2p` dependency.
+- **Why / evidence:** students have only seen Tokio and libp2p in standalone projects, never the network layer of this project, and the history should introduce each part when the course reaches it.
+- **Outcome:** the draft remains in the local tag `history-original`, and the `network` branch keeps the Noise backend draft. The network layer is rebuilt when the course reaches it.
+
+## Consensus
+
+### Running flag set before the production thread starts
+
+- **What:** `Consensus::start_consensus` now sets `is_running_flag` before spawning the production thread.
+- **Why / evidence:** the flag was set after the spawn, so the thread could read `false` and exit at once while `is_running()` reported `true`. A stress test saw it in 9 of 20000 starts.
+- **Outcome:** 0 of 20000 starts with the same stress test.
+
+### Consensus drafts removed
+
+- **What:** removed the `consensus` module (dummy, Proof of Authority and Proof of Work drafts), the metadata payload trait and the consensus variants of `BlockMetadata`.
+- **Why / evidence:** students meet consensus for the first time in session 9, and the history should introduce each part when the course reaches it.
+- **Outcome:** the drafts remain in the local tag `history-original`. The consensus code is rebuilt step by step in the following commits.
