@@ -41,3 +41,9 @@
 - **What:** added `create_block` and an associated error type to the trait, and the `DummyConsensus` engine.
 - **Why / evidence:** a rule-free engine lets the shared operations be built before any real algorithm.
 - **Outcome:** blocks are built with `BlockMetadata::None` and signed with a generated key pair.
+
+### Block verification
+
+- **What:** added `verify_block` to the trait. `DummyConsensus` delegates to `Block::is_valid`.
+- **Why / evidence:** each engine defines the rules a block must respect, and the dummy engine has none of its own.
+- **Outcome:** blocks built by the engine pass its verification.

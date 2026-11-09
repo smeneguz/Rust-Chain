@@ -64,3 +64,14 @@ fn creates_a_block_with_the_selected_transactions() {
     assert_eq!(block.transactions.len(), 1);
     assert_eq!(block.transactions[0].hash, tx_hash);
 }
+
+#[test]
+fn verifies_a_block_it_created() {
+    let consensus = DummyConsensus::new();
+    let block = consensus
+        .create_block(1, Hash::zero(), vec![])
+        .ok()
+        .unwrap();
+
+    assert!(consensus.verify_block(&block));
+}

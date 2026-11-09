@@ -16,6 +16,8 @@ pub trait ConsensusAlgorithm: Send + 'static {
         mempool_entries: Vec<MempoolEntry>,
     ) -> Result<Block, Self::Error>;
 
+    fn verify_block(&self, block: &Block) -> bool;
+
     fn select_mempool_entries_for_block(&self, mempool: &Mempool) -> Vec<MempoolEntry> {
         let mut entries = mempool.get_pending_entries();
 

@@ -41,6 +41,10 @@ impl ConsensusAlgorithm for DummyConsensus {
             &self.author.private_key,
         ))
     }
+
+    fn verify_block(&self, block: &Block) -> bool {
+        block.is_valid()
+    }
 }
 
 #[cfg(test)]
