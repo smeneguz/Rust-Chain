@@ -16,6 +16,12 @@
 - **Why / evidence:** students meet the binary for the first time in the node session, and the history should introduce each part when the course reaches it.
 - **Outcome:** the binary is rebuilt step by step in the following commits.
 
+### Node identity generation
+
+- **What:** added `create-config`, which generates a key pair and writes it in `config.json`.
+- **Why / evidence:** consensus rules that grant rights to nodes need identities that are known before the node starts.
+- **Outcome:** each configuration directory holds a stable identity.
+
 ## Network
 
 ### Network draft removed

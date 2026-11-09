@@ -1,0 +1,14 @@
+{
+	"consensus": {
+		"engine": "dummy",
+		"config": {
+			"wait": 500
+		}
+	},
+	"coinbase": [
+		{
+			"address": "",
+			"amount": 0
+		}
+	]
+}
