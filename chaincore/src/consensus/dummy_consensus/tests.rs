@@ -9,9 +9,7 @@ use crate::{
         Hash,
     },
     mempool::{mempool_entry::MempoolEntry, Mempool},
-    transaction::{
-        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
-    },
+    transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
 use super::DummyConsensus;
@@ -19,13 +17,9 @@ use super::DummyConsensus;
 fn create_entry(output_index: u32, fee: u64) -> MempoolEntry {
     let key_pair = ActiveCryptoBackend::generate_keypair();
 
-    let tx = Transaction::new(
-        vec![TransactionInput::new(
-            Hash::zero(),
-            output_index,
-            &key_pair.public_key,
-            &key_pair.private_key,
-        )],
+    let tx = Transaction::transfer(
+        &[(Hash::zero(), output_index)],
+        &key_pair,
         vec![TransactionOutput {
             amount: 10,
             recipient: key_pair.public_key.clone(),
@@ -46,13 +40,9 @@ fn create_funded_chain() -> (Blockchain, Transaction) {
         }],
     );
 
-    let spend = Transaction::new(
-        vec![TransactionInput::new(
-            funding.hash,
-            0,
-            &key_pair.public_key,
-            &key_pair.private_key,
-        )],
+    let spend = Transaction::transfer(
+        &[(funding.hash, 0)],
+        &key_pair,
         vec![TransactionOutput {
             amount: 90,
             recipient: key_pair.public_key.clone(),

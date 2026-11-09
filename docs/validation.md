@@ -11,3 +11,5 @@ The outputs of a transaction cannot exceed its inputs, and the mempool applies t
 Input and output totals use checked additions. A total that does not fit in a `u64` makes the transaction invalid.
 
 The hash of a transaction is recomputed from its content and must match the declared one.
+
+The signature of an input covers the outputs of the transaction, so that changing where the funds go invalidates it.

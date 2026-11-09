@@ -36,12 +36,6 @@ fn create_block() {
     assert_eq!(block1.transactions.len(), 1);
     assert!(block1.is_valid());
 
-    let input = TransactionInput::new(
-        block1.transactions[0].hash,
-        0,
-        &key_pair.public_key,
-        &key_pair.private_key,
-    );
     let output1 = TransactionOutput {
         recipient: author.public_key.clone(),
         amount: 5,
@@ -51,7 +45,16 @@ fn create_block() {
         amount: 195,
     };
 
-    let tx1 = Transaction::new(vec![input], vec![output1, output2]);
+    let outputs = vec![output1, output2];
+    let input = TransactionInput::new(
+        block1.transactions[0].hash,
+        0,
+        &key_pair.public_key,
+        &key_pair.private_key,
+        &outputs,
+    );
+
+    let tx1 = Transaction::new(vec![input], outputs);
     let block2 = Block::new(
         1,
         block1.hash,

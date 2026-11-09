@@ -12,9 +12,7 @@ use crate::{
         backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, crypto_hasher::CryptoHash,
         Hash,
     },
-    transaction::{
-        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
-    },
+    transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
 #[test]
@@ -48,13 +46,9 @@ fn produces_a_block_from_its_own_thread() {
             recipient: key_pair.public_key.clone(),
         }],
     );
-    let spend = Transaction::new(
-        vec![TransactionInput::new(
-            funding.hash,
-            0,
-            &key_pair.public_key,
-            &key_pair.private_key,
-        )],
+    let spend = Transaction::transfer(
+        &[(funding.hash, 0)],
+        &key_pair,
         vec![TransactionOutput {
             amount: 90,
             recipient: key_pair.public_key.clone(),

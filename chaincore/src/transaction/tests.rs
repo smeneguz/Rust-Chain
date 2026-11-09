@@ -36,19 +36,20 @@ fn spend_coinbase_transaction() {
     let tx0 = Transaction::new(vec![], vec![output]);
 
     let recipient = someone_else.public_key.clone();
-    let input = TransactionInput::new(tx0.hash, 0, &sender, &key_pair.private_key);
-    assert_eq!(input.verify(&sender), true);
-
     let output1 = TransactionOutput {
         amount: 5,
         recipient,
     };
     let output2: TransactionOutput = TransactionOutput {
         amount: 195,
-        recipient: sender,
+        recipient: sender.clone(),
     };
+    let outputs = vec![output1, output2];
 
-    let tx1 = Transaction::new(vec![input], vec![output1, output2]);
+    let input = TransactionInput::new(tx0.hash, 0, &sender, &key_pair.private_key, &outputs);
+    assert_eq!(input.verify(&sender, &outputs), true);
+
+    let tx1 = Transaction::new(vec![input], outputs);
 
     assert_eq!(tx1.inputs.len(), 1);
     assert_eq!(tx1.outputs.len(), 2);
@@ -73,13 +74,9 @@ fn coinbase_hash_depends_on_the_block_index() {
 fn create_transfer_transaction() -> Transaction {
     let key_pair = ActiveCryptoBackend::generate_keypair();
 
-    Transaction::new(
-        vec![TransactionInput::new(
-            Hash::zero(),
-            0,
-            &key_pair.public_key,
-            &key_pair.private_key,
-        )],
+    Transaction::transfer(
+        &[(Hash::zero(), 0)],
+        &key_pair,
         vec![TransactionOutput {
             amount: 10,
             recipient: key_pair.public_key.clone(),

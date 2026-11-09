@@ -14,7 +14,7 @@ use crate::{
         crypto_hasher::{CryptoHash, CryptoHasher},
         hashers::ActiveCryptoHasher,
         serialization::hex_hash,
-        Hash,
+        Hash, KeyPair,
     },
 };
 
@@ -94,6 +94,27 @@ impl Transaction {
             outputs: outputs,
             coinbase_block_index: None,
         }
+    }
+
+    pub fn transfer(
+        spent: &[(Hash, u32)],
+        sender: &KeyPair,
+        outputs: Vec<TransactionOutput>,
+    ) -> Self {
+        let inputs = spent
+            .iter()
+            .map(|(hash, index)| {
+                TransactionInput::new(
+                    *hash,
+                    *index,
+                    &sender.public_key,
+                    &sender.private_key,
+                    &outputs,
+                )
+            })
+            .collect();
+
+        Self::new(inputs, outputs)
     }
 
     pub fn coinbase(block_index: u32, outputs: Vec<TransactionOutput>) -> Self {

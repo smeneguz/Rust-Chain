@@ -2,9 +2,7 @@ use crate::{
     crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend},
     init_test_logger,
     mempool::mempool_entry::MempoolEntry,
-    transaction::{
-        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
-    },
+    transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
 use super::Mempool;
@@ -22,20 +20,16 @@ fn add_tx_to_mempool() {
             recipient: key_pair.public_key.clone(),
         }],
     );
-    let tx1 = Transaction::new(
-        vec![TransactionInput::new(
-            tx0.hash,
-            0,
-            &key_pair.public_key,
-            &key_pair.private_key,
-        )],
+    let tx1 = Transaction::transfer(
+        &[(tx0.hash, 0)],
+        &key_pair,
         vec![
             TransactionOutput {
                 recipient: someone_else.public_key,
                 amount: 20,
             },
             TransactionOutput {
-                recipient: key_pair.public_key,
+                recipient: key_pair.public_key.clone(),
                 amount: 179,
             },
         ],

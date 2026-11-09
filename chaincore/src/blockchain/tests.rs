@@ -224,13 +224,9 @@ fn balance_counts_only_the_unspent_outputs_of_the_owner() {
     assert_eq!(chain.get_balance(&owner.public_key), 100);
     assert_eq!(chain.get_balance(&other.public_key), 0);
 
-    let spend = Transaction::new(
-        vec![TransactionInput::new(
-            chain.get_current_block().transactions[0].hash,
-            0,
-            &owner.public_key,
-            &owner.private_key,
-        )],
+    let spend = Transaction::transfer(
+        &[(chain.get_current_block().transactions[0].hash, 0)],
+        &owner,
         vec![
             TransactionOutput {
                 amount: 30,
@@ -387,6 +383,7 @@ fn spend_genesis(
             0,
             &claimed.public_key,
             &signer.private_key,
+            &outputs,
         )],
         outputs,
     )
@@ -475,4 +472,21 @@ fn rejects_a_block_whose_transaction_was_altered() {
 
     assert!(!chain.add_block(block));
     assert_eq!(chain.get_balance(&thief.public_key), 0);
+}
+
+#[test]
+fn rejects_a_transaction_with_altered_outputs() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let thief = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let transfer = chain
+        .create_transfer(&owner, &recipient.public_key, 30, 5)
+        .unwrap();
+
+    let mut outputs = transfer.outputs.clone();
+    outputs[0].recipient = thief.public_key.clone();
+
+    assert!(!chain.add_transaction(Transaction::new(transfer.inputs, outputs)));
 }

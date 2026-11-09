@@ -263,3 +263,9 @@
 - **What:** `Transaction::is_valid` recomputes the hash, and `Blockchain::add_transaction` reports a refusal from the mempool.
 - **Why / evidence:** the block hash covers the hashes of its transactions and not their content, so the outputs inside a valid block could be replaced without invalidating it. The refusal of `Mempool::add_entry` was also ignored.
 - **Outcome:** an altered transaction is rejected, alone or inside a block.
+
+### Signature over the outputs
+
+- **What:** `TransactionInput` signs the referenced output, the public key and all the outputs of the transaction. `Transaction::transfer` builds the outputs first and then signs each input.
+- **Why / evidence:** the signature covered only the referenced output, so a relaying node could replace the recipient and recompute the hash while the signature stayed valid.
+- **Outcome:** a transaction with altered outputs is rejected.

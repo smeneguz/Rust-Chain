@@ -14,9 +14,7 @@ use crate::{
     crypto::{Hash, KeyPair, PublicKey},
     errors::{BlockValidationError, TxValidationError},
     mempool::{mempool_entry::MempoolEntry, Mempool},
-    transaction::{
-        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
-    },
+    transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
 pub mod block_store;
@@ -68,7 +66,8 @@ impl Blockchain {
             .iter()
             .all(|input| match self.utxo_set.get_utxo_for_input(input) {
                 Ok(utxo) => {
-                    utxo.output.recipient == input.public_key && input.verify(&input.public_key)
+                    utxo.output.recipient == input.public_key
+                        && input.verify(&input.public_key, &tx.outputs)
                 }
                 Err(_) => false,
             })
@@ -127,7 +126,7 @@ impl Blockchain {
         fee: u64,
     ) -> Option<Transaction> {
         let required = amount.checked_add(fee)?;
-        let mut inputs = Vec::new();
+        let mut spent = Vec::new();
         let mut total = 0;
 
         for (utxo_ref, utxo) in self.utxo_set.unspent_for(&sender.public_key) {
@@ -135,12 +134,7 @@ impl Blockchain {
                 break;
             }
 
-            inputs.push(TransactionInput::new(
-                utxo_ref.transaction_hash,
-                utxo_ref.output_index,
-                &sender.public_key,
-                &sender.private_key,
-            ));
+            spent.push((utxo_ref.transaction_hash, utxo_ref.output_index));
             total += utxo.output.amount;
         }
 
@@ -160,7 +154,7 @@ impl Blockchain {
             });
         }
 
-        Some(Transaction::new(inputs, outputs))
+        Some(Transaction::transfer(&spent, sender, outputs))
     }
 
     pub fn get_transaction_totals(&self, tx: &Transaction) -> Result<Totals, TxValidationError> {
