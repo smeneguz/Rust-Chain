@@ -14,6 +14,7 @@ enum Commands {
 }
 
 pub mod commands;
+pub mod config;
 
 fn main() {
     env_logger::init();

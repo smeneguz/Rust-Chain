@@ -22,6 +22,12 @@
 - **Why / evidence:** consensus rules that grant rights to nodes need identities that are known before the node starts.
 - **Outcome:** each configuration directory holds a stable identity.
 
+### Node identity loading
+
+- **What:** `Config` reads `node_identity` and converts it into a `KeyPair`.
+- **Why / evidence:** the identity written by `create-config` was never read.
+- **Outcome:** a test loads the identity written by `create-config` and signs with it.
+
 ## Network
 
 ### Network draft removed
