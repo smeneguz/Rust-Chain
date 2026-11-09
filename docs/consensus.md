@@ -39,3 +39,5 @@ The validator is paid with the fees of the transactions in its block, collected 
 A miner searches for a nonce such that the block hash starts with at least `difficulty` zero bits. Finding it takes many attempts on average, while checking it takes one hash. The difficulty and the nonce are part of the hashed metadata, and the block is signed only after the nonce has been found.
 
 `verify_block` checks that the block is well formed and that its hash satisfies the difficulty it declares.
+
+`Consensus` holds the chain lock for the whole of a `step`, so `ProofOfWork::step` tries a limited number of nonces and keeps the candidate between steps. The console and the network can use the chain in between. A candidate built on a block that is no longer the tip is discarded.

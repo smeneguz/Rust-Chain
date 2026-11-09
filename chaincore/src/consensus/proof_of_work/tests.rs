@@ -101,3 +101,58 @@ fn adds_a_mined_block_to_the_chain() {
 
     assert_eq!(chain.current_index(), 1);
 }
+
+#[test]
+fn a_step_stops_after_a_limited_number_of_attempts() {
+    let miner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&miner);
+    let mut pow = ProofOfWork::new(miner, settings(200));
+
+    pow.step(&mut chain);
+
+    assert_eq!(chain.current_index(), 0);
+    assert!(pow.candidate.is_some());
+}
+
+#[test]
+fn repeated_steps_produce_a_block() {
+    let miner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&miner);
+    let mut pow = ProofOfWork::new(miner, settings(8));
+
+    for _ in 0..1000 {
+        pow.step(&mut chain);
+
+        if chain.current_index() == 1 {
+            break;
+        }
+    }
+
+    assert_eq!(chain.current_index(), 1);
+}
+
+#[test]
+fn abandons_the_candidate_when_the_chain_advances() {
+    let miner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&miner);
+    let mut pow = ProofOfWork::new(miner.clone(), settings(200));
+
+    pow.step(&mut chain);
+
+    let block = Block::new(
+        1,
+        chain.get_current_block().hash,
+        vec![],
+        BlockMetadata::None,
+        &miner.public_key,
+        &miner.private_key,
+    );
+    assert!(chain.add_block(block));
+
+    pow.step(&mut chain);
+
+    assert_eq!(
+        pow.candidate.as_ref().unwrap().previous_block_hash,
+        chain.get_current_block().hash
+    );
+}

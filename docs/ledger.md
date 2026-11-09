@@ -307,3 +307,9 @@
 - **What:** added `ProofOfWork`, which implements `ConsensusAlgorithm` by searching a nonce over a candidate block.
 - **Why / evidence:** the difficulty is counted in leading zero bits, so each step doubles the expected work. The hash is computed per attempt and the signature only at the end, because signing is far more expensive than hashing.
 - **Outcome:** tests mine a block at low difficulty and reject blocks without enough work.
+
+### Mining in batches
+
+- **What:** `ProofOfWork` overrides `step` to try `ATTEMPTS_PER_STEP` nonces and keep the candidate between steps.
+- **Why / evidence:** mining inside `create_block` would hold the chain lock until a nonce is found, freezing the console and the network for the whole search. Working in batches also lets the miner notice a new tip, and stop when the node stops.
+- **Outcome:** tests check the bounded step, the eventual block and the abandoned candidate.

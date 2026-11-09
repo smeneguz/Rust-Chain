@@ -14,6 +14,7 @@ use crate::{
 use super::consensus_algorithm::{ConsensusAlgorithm, ConsensusAlgorithmError};
 
 const WAIT_BETWEEN_STEPS: Duration = Duration::from_millis(1);
+const ATTEMPTS_PER_STEP: u64 = 1_000;
 
 #[derive(Debug)]
 pub struct ProofOfWorkError;
@@ -96,11 +97,16 @@ impl Candidate {
 pub struct ProofOfWork {
     author: KeyPair,
     settings: ProofOfWorkSettings,
+    candidate: Option<Candidate>,
 }
 
 impl ProofOfWork {
     pub fn new(author: KeyPair, settings: ProofOfWorkSettings) -> Self {
-        Self { author, settings }
+        Self {
+            author,
+            settings,
+            candidate: None,
+        }
     }
 
     fn build_candidate(
@@ -153,6 +159,34 @@ impl ConsensusAlgorithm for ProofOfWork {
 
     fn wait(&mut self) {
         sleep(WAIT_BETWEEN_STEPS);
+    }
+
+    fn step(&mut self, blockchain: &mut Blockchain) {
+        if !self.should_produce_block(blockchain) {
+            return;
+        }
+
+        let tip = blockchain.get_current_block().hash;
+
+        let mut candidate = match self.candidate.take() {
+            Some(candidate) if candidate.previous_block_hash == tip => candidate,
+            _ => {
+                let entries = self.select_mempool_entries_for_block(blockchain.get_mempool());
+
+                self.build_candidate(blockchain.current_index() + 1, tip, entries)
+            }
+        };
+
+        if !candidate.search(&self.author.public_key, ATTEMPTS_PER_STEP) {
+            self.candidate = Some(candidate);
+            return;
+        }
+
+        let block = candidate.into_block(&self.author);
+
+        if self.verify_block(&block) {
+            blockchain.add_block(block);
+        }
     }
 }
 
