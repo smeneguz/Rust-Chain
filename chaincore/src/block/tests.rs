@@ -78,3 +78,22 @@ fn genesis_block_does_not_depend_on_the_clock() {
     assert_eq!(first.hash, second.hash);
     assert!(first.is_genesis_block());
 }
+
+#[test]
+fn block_survives_the_json_round_trip() {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+    let block = Block::new(
+        1,
+        Hash::zero(),
+        vec![],
+        BlockMetadata::PoA,
+        &key_pair.public_key,
+        &key_pair.private_key,
+    );
+
+    let json = serde_json::to_string(&block).unwrap();
+    let decoded: Block = serde_json::from_str(&json).unwrap();
+
+    assert_eq!(decoded, block);
+    assert!(decoded.is_valid());
+}

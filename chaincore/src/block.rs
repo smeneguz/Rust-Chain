@@ -4,6 +4,7 @@ use std::{
 };
 
 use block_metadata::BlockMetadata;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     blockchain::utxo_ref::UtxoRef,
@@ -12,6 +13,7 @@ use crate::{
         crypto_backend::{CryptoBackend, CryptoKey},
         crypto_hasher::{CryptoHash, CryptoHasher},
         hashers::ActiveCryptoHasher,
+        serialization::{hex_hash, hex_public_key, hex_signature},
         Hash, PrivateKey, PublicKey, Signature,
     },
     transaction::Transaction,
@@ -21,14 +23,18 @@ pub mod block_metadata;
 
 pub const MAX_TRANSACTIONS_PER_BLOCK: usize = 1024;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Block {
     pub index: u32,
+    #[serde(with = "hex_hash")]
     pub hash: Hash,
+    #[serde(with = "hex_hash")]
     pub previous_block_hash: Hash,
     pub timestamp: u128,
     pub transactions: Vec<Transaction>,
+    #[serde(with = "hex_public_key")]
     pub author: PublicKey,
+    #[serde(with = "hex_signature")]
     pub signature: Signature,
     pub metadata: BlockMetadata,
 }

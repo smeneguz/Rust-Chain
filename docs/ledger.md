@@ -96,6 +96,12 @@
 - **Why / evidence:** nodes must exchange transactions, and JSON with hex strings can be read in a terminal and reproduced by each student's client.
 - **Outcome:** round trip tests pass on all three cryptographic backends.
 
+### Block wire format
+
+- **What:** `Block` and `BlockMetadata` derive `Serialize` and `Deserialize`.
+- **Why / evidence:** the block hash covers fields encoded as bytes, so it does not depend on how the JSON is formatted.
+- **Outcome:** a decoded block equals the original and still passes `is_valid`.
+
 ## Consensus
 
 ### Running flag set before the production thread starts
