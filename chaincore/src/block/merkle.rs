@@ -4,13 +4,36 @@ use crate::crypto::{
     Hash,
 };
 
-fn hash_pair(left: &Hash, right: &Hash) -> Hash {
+const LEAF_PREFIX: u8 = 0;
+const NODE_PREFIX: u8 = 1;
+
+fn hash_leaf(leaf: &Hash) -> Hash {
     let mut hasher = ActiveCryptoHasher::new();
 
+    hasher.update(&[LEAF_PREFIX]);
+    hasher.update(leaf.as_bytes());
+
+    hasher.finalize()
+}
+
+fn hash_node(left: &Hash, right: &Hash) -> Hash {
+    let mut hasher = ActiveCryptoHasher::new();
+
+    hasher.update(&[NODE_PREFIX]);
     hasher.update(left.as_bytes());
     hasher.update(right.as_bytes());
 
     hasher.finalize()
+}
+
+fn next_level(level: &[Hash]) -> Vec<Hash> {
+    level
+        .chunks(2)
+        .map(|pair| match pair {
+            [left, right] => hash_node(left, right),
+            _ => pair[0],
+        })
+        .collect()
 }
 
 pub fn merkle_root(leaves: &[Hash]) -> Hash {
@@ -18,13 +41,10 @@ pub fn merkle_root(leaves: &[Hash]) -> Hash {
         return Hash::zero();
     }
 
-    let mut level = leaves.to_vec();
+    let mut level: Vec<Hash> = leaves.iter().map(hash_leaf).collect();
 
     while level.len() > 1 {
-        level = level
-            .chunks(2)
-            .map(|pair| hash_pair(&pair[0], pair.last().unwrap()))
-            .collect();
+        level = next_level(&level);
     }
 
     level[0]

@@ -33,3 +33,18 @@ fn the_root_depends_on_the_order_of_the_leaves() {
         merkle_root(&[leaf(2), leaf(1)])
     );
 }
+
+#[test]
+fn a_repeated_last_leaf_changes_the_root() {
+    assert_ne!(
+        merkle_root(&[leaf(1), leaf(2), leaf(3)]),
+        merkle_root(&[leaf(1), leaf(2), leaf(3), leaf(3)])
+    );
+}
+
+#[test]
+fn an_inner_node_cannot_be_presented_as_a_leaf() {
+    let root = merkle_root(&[leaf(1), leaf(2)]);
+
+    assert_ne!(root, merkle_root(&[root]));
+}

@@ -3,3 +3,5 @@
 A Merkle tree commits to the list of transactions of a block with a single hash, the root. The tree exists so that one transaction can be proved to belong to a block without sending the others.
 
 Each level hashes pairs of nodes from the level below, until one node remains.
+
+A node without a partner moves up a level unchanged, and is not paired with itself, because pairing it would give the same root to a list with a repeated last element. Leaves and inner nodes are hashed with different prefixes, so that an inner node cannot be presented as a leaf.

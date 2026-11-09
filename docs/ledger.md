@@ -377,3 +377,9 @@
 - **What:** added `merkle_root`, which reduces a list of hashes to one by hashing pairs level by level.
 - **Why / evidence:** a full node gains nothing from a tree compared with hashing the list, because it reads every transaction anyway. The tree is needed only by a client that wants to check one transaction without the others.
 - **Outcome:** tests check that the root depends on each leaf and on their order.
+
+### Duplicated leaves and inner nodes
+
+- **What:** a node without a partner moves up unchanged, and leaves and inner nodes use different hash prefixes.
+- **Why / evidence:** pairing the last node with itself, as Bitcoin does (CVE-2012-2459), gave the same root to `[a, b, c]` and `[a, b, c, c]`. Without prefixes the root of two leaves equalled the root of a list holding that hash as its only leaf. Tests reproduced both before the change.
+- **Outcome:** both lists now have different roots.
