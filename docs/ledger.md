@@ -351,3 +351,9 @@
 - **What:** `Blockchain::add_block` keeps blocks with work whose parent is known but is not the tip, up to `MAX_SIDE_BLOCKS`, after checking their proof.
 - **Why / evidence:** discarding a block at an occupied height made every fork permanent. The proof is checked before storing so that keeping a side block costs the sender real work.
 - **Outcome:** tests keep a competing block and refuse one without its work.
+
+### Fork choice
+
+- **What:** `Blockchain::try_reorganize` compares the work of a branch with the main chain above their common ancestor, and `reorganize` switches to it, restoring the original chain if a block of the branch is refused.
+- **Why / evidence:** two miners stayed on different chains forever: on real processes 97 of 98 common heights differed. Comparing work rather than height stops a long chain of easy blocks from winning. Each block is validated only once its parent state is in place, because the expected difficulty depends on the branch.
+- **Outcome:** tests cover the switch, a shorter chain with more work, the mempool, an invalid branch, a return to an abandoned branch, and Proof of Authority, which never competes.

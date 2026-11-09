@@ -48,6 +48,8 @@ Every `adjustment_interval` blocks the difficulty is recomputed from the timesta
 
 `verify_block_in_chain` checks that the declared difficulty is the expected one, and that the timestamp is not older than the previous block nor more than `MAX_FUTURE_DRIFT_MS` in the future, because timestamps are what the adjustment relies on.
 
-With more than one miner two blocks can be found at the same height. A node keeps the one it added first and refuses the descendants of the other, so two miners can remain on different chains.
-
 The work of a block is `2^difficulty`, the number of attempts expected to find it. Blocks of the other engines have no work.
+
+A node follows the chain with the most accumulated work. A competing block is kept aside and, when its branch holds strictly more work than the main chain above their common ancestor, the node reorganizes: it detaches the blocks above the ancestor, undoes their effects and attaches the branch, validating each block against the state it finds. If a block is refused, the original chain is restored. Transactions of the abandoned blocks return to the mempool when still valid.
+
+With equal work the node stays on the chain it already has. Blocks without work never compete, so a Proof of Authority chain does not reorganize.

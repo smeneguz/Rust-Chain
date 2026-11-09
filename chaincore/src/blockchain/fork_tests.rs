@@ -5,7 +5,10 @@ use crate::{
         consensus_algorithm::ConsensusAlgorithm,
         proof_of_work::{ProofOfWork, ProofOfWorkSettings},
     },
-    crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, Hash, KeyPair},
+    crypto::{
+        backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, crypto_hasher::CryptoHash,
+        Hash, KeyPair,
+    },
     mempool::mempool_entry::MempoolEntry,
     transaction::{transaction_output::TransactionOutput, Transaction},
 };
@@ -122,5 +125,163 @@ fn does_not_keep_a_competing_block_without_its_work() {
     );
 
     assert!(!chain.add_block(forged));
+    assert_eq!(chain.side_blocks_count(), 0);
+}
+
+#[test]
+fn switches_to_the_branch_with_more_work() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    let a1 = mine(&first, 4, 1, genesis.hash, vec![]);
+    let b1 = mine(&second, 4, 1, genesis.hash, vec![]);
+    let b2 = mine(&second, 4, 2, b1.hash, vec![]);
+
+    assert!(chain.add_block(a1.clone()));
+    assert!(chain.add_block(b1));
+    assert_eq!(chain.get_current_block().hash, a1.hash);
+
+    assert!(chain.add_block(b2.clone()));
+
+    assert_eq!(chain.current_index(), 2);
+    assert_eq!(chain.get_current_block().hash, b2.hash);
+    assert_eq!(chain.get_balance(&first.public_key), 0);
+    assert_eq!(chain.get_balance(&second.public_key), 2 * REWARD);
+    assert!(chain.has_block(&a1.hash));
+}
+
+#[test]
+fn stays_on_a_shorter_chain_with_more_work() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    let a1 = mine(&first, 8, 1, genesis.hash, vec![]);
+    let b1 = mine(&second, 1, 1, genesis.hash, vec![]);
+    let b2 = mine(&second, 1, 2, b1.hash, vec![]);
+
+    assert!(chain.add_block(a1.clone()));
+    assert!(chain.add_block(b1));
+    assert!(chain.add_block(b2));
+
+    assert_eq!(chain.get_current_block().hash, a1.hash);
+}
+
+#[test]
+fn returns_the_transactions_of_the_abandoned_blocks_to_the_mempool() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    let transfer = chain
+        .create_transfer(&owner, &recipient.public_key, 30, 5)
+        .unwrap();
+    let a1 = mine(
+        &first,
+        4,
+        1,
+        genesis.hash,
+        vec![MempoolEntry::new(transfer, 5)],
+    );
+    let b1 = mine(&second, 4, 1, genesis.hash, vec![]);
+    let b2 = mine(&second, 4, 2, b1.hash, vec![]);
+
+    assert!(chain.add_block(a1));
+    assert_eq!(chain.get_balance(&recipient.public_key), 30);
+
+    assert!(chain.add_block(b1));
+    assert!(chain.add_block(b2));
+
+    assert_eq!(chain.get_balance(&recipient.public_key), 0);
+    assert_eq!(chain.get_balance(&owner.public_key), 100);
+    assert_eq!(chain.get_mempool_length(), 1);
+}
+
+#[test]
+fn keeps_the_chain_when_the_heavier_branch_is_invalid() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    let a1 = mine(&first, 4, 1, genesis.hash, vec![]);
+    let b1 = mine(&second, 4, 1, genesis.hash, vec![]);
+
+    let invalid = Transaction::transfer(
+        &[(Hash::zero(), 0)],
+        &second,
+        vec![TransactionOutput {
+            amount: 10,
+            recipient: second.public_key.clone(),
+        }],
+    );
+    let b2 = mine(&second, 4, 2, b1.hash, vec![MempoolEntry::new(invalid, 0)]);
+
+    assert!(chain.add_block(a1.clone()));
+    assert!(chain.add_block(b1));
+    assert!(chain.add_block(b2));
+
+    assert_eq!(chain.current_index(), 1);
+    assert_eq!(chain.get_current_block().hash, a1.hash);
+    assert_eq!(chain.get_balance(&first.public_key), REWARD);
+    assert_eq!(chain.get_balance(&second.public_key), 0);
+}
+
+#[test]
+fn can_return_to_a_branch_that_was_abandoned() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    let a1 = mine(&first, 4, 1, genesis.hash, vec![]);
+    let b1 = mine(&second, 4, 1, genesis.hash, vec![]);
+    let b2 = mine(&second, 4, 2, b1.hash, vec![]);
+    let a2 = mine(&first, 4, 2, a1.hash, vec![]);
+    let a3 = mine(&first, 4, 3, a2.hash, vec![]);
+
+    assert!(chain.add_block(a1));
+    assert!(chain.add_block(b1));
+    assert!(chain.add_block(b2));
+    assert!(chain.add_block(a2));
+    assert!(chain.add_block(a3.clone()));
+
+    assert_eq!(chain.get_current_block().hash, a3.hash);
+    assert_eq!(chain.get_balance(&first.public_key), 3 * REWARD);
+    assert_eq!(chain.get_balance(&second.public_key), 0);
+}
+
+#[test]
+fn proof_of_authority_blocks_do_not_compete() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    let first = Block::new(
+        1,
+        genesis.hash,
+        vec![],
+        crate::block::block_metadata::BlockMetadata::PoA,
+        &owner.public_key,
+        &owner.private_key,
+    );
+    let second = Block::new(
+        1,
+        genesis.hash,
+        vec![],
+        crate::block::block_metadata::BlockMetadata::PoA,
+        &other.public_key,
+        &other.private_key,
+    );
+
+    assert!(chain.add_block(first.clone()));
+    assert!(!chain.add_block(second));
+
+    assert_eq!(chain.get_current_block().hash, first.hash);
     assert_eq!(chain.side_blocks_count(), 0);
 }

@@ -28,6 +28,12 @@ const MAX_SIDE_BLOCKS: usize = 1024;
 
 pub type BlockVerifier = Box<dyn Fn(&Blockchain, &Block) -> bool + Send>;
 
+fn total_work(blocks: &[Block]) -> u128 {
+    blocks.iter().fold(0, |total: u128, block| {
+        total.saturating_add(block.metadata.work())
+    })
+}
+
 pub struct Blockchain {
     id: String,
     store: Option<BlockStore>,
@@ -344,9 +350,100 @@ impl Blockchain {
             return false;
         }
 
-        self.side_blocks.insert(block.hash, block);
+        let hash = block.hash;
+
+        self.side_blocks.insert(hash, block);
+        self.try_reorganize(hash);
 
         true
+    }
+
+    fn can_attach(&self, block: &Block) -> bool {
+        self.validate_block(block)
+            && self.has_valid_parent_block(block)
+            && self.check_block_index(block)
+    }
+
+    fn attach_block(&mut self, block: Block) {
+        self.mempool.remove_transactions_for_block(&block);
+        self.utxo_set.update_utxos_for_block(&block);
+        self.cleanup_mempool();
+
+        self.block_by_hash.insert(block.hash, self.blocks.len());
+        self.blocks.push(block);
+    }
+
+    fn detach_tip(&mut self) -> Option<Block> {
+        let block = self.blocks.pop()?;
+
+        self.block_by_hash.remove(&block.hash);
+        self.utxo_set.revert_block(&block);
+
+        Some(block)
+    }
+
+    fn try_reorganize(&mut self, tip: Hash) {
+        let mut branch = Vec::new();
+        let mut cursor = tip;
+
+        while let Some(block) = self.side_blocks.get(&cursor) {
+            cursor = block.previous_block_hash;
+            branch.push(block.clone());
+        }
+
+        let Some(&ancestor) = self.block_by_hash.get(&cursor) else {
+            return;
+        };
+
+        branch.reverse();
+
+        if total_work(&branch) > total_work(&self.blocks[ancestor + 1..]) {
+            self.reorganize(ancestor, branch);
+        }
+    }
+
+    fn reorganize(&mut self, ancestor: usize, branch: Vec<Block>) {
+        let mut removed = Vec::new();
+
+        while self.blocks.len() > ancestor + 1 {
+            removed.extend(self.detach_tip());
+        }
+
+        for (position, block) in branch.iter().enumerate() {
+            if !self.can_attach(block) {
+                warn!("Branch refused at block {}", block.print_hash());
+                self.side_blocks.remove(&block.hash);
+
+                for _ in 0..position {
+                    self.detach_tip();
+                }
+
+                for block in removed.into_iter().rev() {
+                    self.attach_block(block);
+                }
+
+                return;
+            }
+
+            self.side_blocks.remove(&block.hash);
+            self.attach_block(block.clone());
+        }
+
+        info!(
+            "Chain reorganized: {} blocks replaced by {}",
+            removed.len(),
+            branch.len()
+        );
+
+        for block in removed {
+            for tx in block.transactions.iter().filter(|tx| !tx.is_coinbase_tx()) {
+                self.add_transaction(tx.clone());
+            }
+
+            self.side_blocks.insert(block.hash, block);
+        }
+
+        self.try_attach_pending_blocks();
     }
 
     pub fn add_block(&mut self, block: Block) -> bool {
@@ -398,33 +495,11 @@ impl Blockchain {
             return true;
         }
 
-        if !self.validate_block(&block) {
-            warn!("Block with hash {} is not valid!", block.print_hash());
+        if !self.can_attach(&block) {
+            warn!("Block {} cannot be attached", block.print_hash());
 
             return false;
         }
-
-        if !self.has_valid_parent_block(&block) {
-            warn!(
-                "Block {} has an invalid parent {}",
-                block.print_hash(),
-                block.print_previous_block_hash()
-            );
-            return false;
-        }
-
-        if !self.check_block_index(&block) {
-            warn!(
-                "Block {} has invalid index {}",
-                block.print_hash(),
-                block.index
-            );
-            return false;
-        }
-
-        self.mempool.remove_transactions_for_block(&block);
-        self.utxo_set.update_utxos_for_block(&block);
-        self.cleanup_mempool();
 
         if let Some(store) = &mut self.store {
             if let Err(cause) = store.append(&block) {
@@ -432,8 +507,7 @@ impl Blockchain {
             }
         }
 
-        self.block_by_hash.insert(block.hash, self.blocks.len());
-        self.blocks.push(block);
+        self.attach_block(block);
 
         info!(
             "Block {} added correctly at index {}",
