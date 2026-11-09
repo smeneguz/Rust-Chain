@@ -285,3 +285,34 @@ fn proof_of_authority_blocks_do_not_compete() {
     assert_eq!(chain.get_current_block().hash, first.hash);
     assert_eq!(chain.side_blocks_count(), 0);
 }
+
+#[test]
+fn stores_the_new_chain_after_a_reorganization() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+    let path = std::env::temp_dir().join(format!("rustchain-fork-{}.jsonl", rand::random::<u64>()));
+
+    chain.restore_from(&path).unwrap();
+
+    let a1 = mine(&first, 4, 1, genesis.hash, vec![]);
+    let b1 = mine(&second, 4, 1, genesis.hash, vec![]);
+    let b2 = mine(&second, 4, 2, b1.hash, vec![]);
+    let b3 = mine(&second, 4, 3, b2.hash, vec![]);
+
+    assert!(chain.add_block(a1));
+    assert!(chain.add_block(b1));
+    assert!(chain.add_block(b2));
+    assert!(chain.add_block(b3.clone()));
+    drop(chain);
+
+    let mut restored = Blockchain::from_genesis("test", genesis);
+    restored.set_block_reward(REWARD);
+    restored.restore_from(&path).unwrap();
+
+    assert_eq!(restored.current_index(), 3);
+    assert_eq!(restored.get_current_block().hash, b3.hash);
+
+    std::fs::remove_file(path).unwrap();
+}

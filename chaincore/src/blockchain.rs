@@ -429,6 +429,12 @@ impl Blockchain {
             self.attach_block(block.clone());
         }
 
+        if let Some(store) = &mut self.store {
+            if let Err(cause) = store.rewrite(&self.blocks[1..]) {
+                error!("Unable to store the reorganized chain: {}", cause);
+            }
+        }
+
         info!(
             "Chain reorganized: {} blocks replaced by {}",
             removed.len(),

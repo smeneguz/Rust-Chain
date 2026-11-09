@@ -1,32 +1,58 @@
 use std::{
-    fs::{File, OpenOptions},
+    fs::{self, File, OpenOptions},
     io::{self, Read, Seek, SeekFrom, Write},
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use crate::block::Block;
 
 pub struct BlockStore {
+    path: PathBuf,
     file: File,
+}
+
+fn open_for_append(path: &Path) -> io::Result<File> {
+    OpenOptions::new()
+        .read(true)
+        .create(true)
+        .append(true)
+        .open(path)
+}
+
+fn to_line(block: &Block) -> io::Result<String> {
+    let mut line = serde_json::to_string(block)?;
+    line.push('\n');
+
+    Ok(line)
 }
 
 impl BlockStore {
     pub fn open(path: &Path) -> io::Result<Self> {
-        let file = OpenOptions::new()
-            .read(true)
-            .create(true)
-            .append(true)
-            .open(path)?;
-
-        Ok(Self { file })
+        Ok(Self {
+            path: path.to_path_buf(),
+            file: open_for_append(path)?,
+        })
     }
 
     pub fn append(&mut self, block: &Block) -> io::Result<()> {
-        let mut line = serde_json::to_string(block)?;
-        line.push('\n');
-
-        self.file.write_all(line.as_bytes())?;
+        self.file.write_all(to_line(block)?.as_bytes())?;
         self.file.sync_data()
+    }
+
+    pub fn rewrite(&mut self, blocks: &[Block]) -> io::Result<()> {
+        let temporary = self.path.with_extension("tmp");
+        let mut file = File::create(&temporary)?;
+
+        for block in blocks {
+            file.write_all(to_line(block)?.as_bytes())?;
+        }
+
+        file.sync_data()?;
+        fs::rename(&temporary, &self.path)?;
+
+        self.file = open_for_append(&self.path)?;
+
+        Ok(())
     }
 
     pub fn read_blocks(&mut self) -> io::Result<Vec<Block>> {

@@ -357,3 +357,9 @@
 - **What:** `Blockchain::try_reorganize` compares the work of a branch with the main chain above their common ancestor, and `reorganize` switches to it, restoring the original chain if a block of the branch is refused.
 - **Why / evidence:** two miners stayed on different chains forever: on real processes 97 of 98 common heights differed. Comparing work rather than height stops a long chain of easy blocks from winning. Each block is validated only once its parent state is in place, because the expected difficulty depends on the branch.
 - **Outcome:** tests cover the switch, a shorter chain with more work, the mempool, an invalid branch, a return to an abandoned branch, and Proof of Authority, which never competes.
+
+### Storing a reorganized chain
+
+- **What:** `BlockStore::rewrite` writes the chain to a temporary file and renames it over the store.
+- **Why / evidence:** a reorganization replaces blocks in the middle of an append-only file. A rename is atomic, so a crash leaves either the old file or the new one, never a mix.
+- **Outcome:** a test restarts from the file after a reorganization and finds the new tip.
