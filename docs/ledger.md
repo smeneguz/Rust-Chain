@@ -29,3 +29,9 @@
 - **What:** removed the `consensus` module (dummy, Proof of Authority and Proof of Work drafts), the metadata payload trait and the consensus variants of `BlockMetadata`.
 - **Why / evidence:** students meet consensus for the first time in session 9, and the history should introduce each part when the course reaches it.
 - **Outcome:** the drafts remain in the local tag `history-original`. The consensus code is rebuilt step by step in the following commits.
+
+### Consensus trait and transaction selection
+
+- **What:** added the `ConsensusAlgorithm` trait with a default transaction selection.
+- **Why / evidence:** selection is at the discretion of the node and does not depend on the algorithm.
+- **Outcome:** first building block of the consensus module.

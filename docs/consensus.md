@@ -1,0 +1,7 @@
+# Consensus
+
+A consensus engine implements the `ConsensusAlgorithm` trait, so that the node can use it without knowing which algorithm is in use.
+
+## Transaction selection
+
+Engines select block contents through the default `select_mempool_entries_for_block`: pending entries by descending fee, up to `MAX_TRANSACTIONS_PER_BLOCK`. An engine overrides the method only to use a different policy.
