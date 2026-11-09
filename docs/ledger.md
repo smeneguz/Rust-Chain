@@ -40,6 +40,12 @@
 - **Why / evidence:** `Block::new` reads the clock, so two nodes would build different first blocks and never share a chain.
 - **Outcome:** a test builds the block twice from the same file and gets the same hash.
 
+### Run command
+
+- **What:** added `rustchain run`.
+- **Why / evidence:** a node needs a single entry point that joins identity, genesis and consensus.
+- **Outcome:** a node starts from a configuration directory and produces blocks.
+
 ## Network
 
 ### Network draft removed

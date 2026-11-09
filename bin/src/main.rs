@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use commands::{create_config, generate_keypair};
+use commands::{create_config, generate_keypair, run};
 
 #[derive(Parser)]
 struct Cli {
@@ -11,6 +11,7 @@ struct Cli {
 enum Commands {
     GenerateKeypair(generate_keypair::Args),
     CreateConfig(create_config::Args),
+    Run(run::Args),
 }
 
 pub mod commands;
@@ -27,6 +28,9 @@ fn main() {
         }
         Commands::CreateConfig(args) => {
             create_config::exec(args);
+        }
+        Commands::Run(args) => {
+            run::exec(args);
         }
     }
 }
