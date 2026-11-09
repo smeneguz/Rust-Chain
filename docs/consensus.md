@@ -17,3 +17,7 @@ It produces a block at every check once the chain is initialized, so `wait` acts
 `step` asks the engine `should_produce_block` and, on a positive answer, runs the shared `produce_block`: select transactions, `create_block`, `verify_block`, `add_block`.
 
 `verify_block` is applied to blocks the engine has just produced. `Blockchain::add_block` does not call it.
+
+## Consensus thread
+
+`Consensus` runs the cycle in a dedicated thread. `step` runs with the blockchain locked; the lock is released before `wait`. The running flag is set before the thread is spawned, so the thread cannot read a stale `false` and exit at once.

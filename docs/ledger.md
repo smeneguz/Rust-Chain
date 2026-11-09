@@ -59,3 +59,9 @@
 - **What:** added `produce_block` and `step` as default methods of the trait.
 - **Why / evidence:** the sequence is the same for every engine; only the decision to produce differs.
 - **Outcome:** an engine defines only what makes it different.
+
+### Consensus thread
+
+- **What:** added `Consensus`, which runs an engine in a dedicated thread with `start_consensus` and `stop_consensus`.
+- **Why / evidence:** the cycle must repeat for the lifetime of the node without blocking its other activities.
+- **Outcome:** a test runs the dummy engine in its thread and sees a pending transaction confirmed.
