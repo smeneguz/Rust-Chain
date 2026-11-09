@@ -134,6 +134,12 @@
 - **Why / evidence:** Tokio runs in its own thread so that the blocking consensus thread and console stay as they are.
 - **Outcome:** a test connects two swarms on the loopback interface.
 
+### Transaction propagation
+
+- **What:** the node subscribes to a gossipsub topic for transactions, publishes new mempool entries and adds the transactions it receives to its mempool.
+- **Why / evidence:** reading the mempool on a timer leaves the console and `Blockchain` unaware of the network.
+- **Outcome:** a test sends a transfer on one node and finds it in the mempool of a peer.
+
 ## Consensus
 
 ### Running flag set before the production thread starts

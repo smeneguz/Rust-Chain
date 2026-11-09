@@ -46,10 +46,13 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         .unwrap()
         .restore_from(&directory.join("chain.jsonl"))?;
 
-    start_network(NetworkSettings {
-        listen_address: format!("/ip4/{}/tcp/{}", config.host, config.port),
-        peers: config.nodes.clone(),
-    });
+    start_network(
+        NetworkSettings {
+            listen_address: format!("/ip4/{}/tcp/{}", config.host, config.port),
+            peers: config.nodes.clone(),
+        },
+        Arc::clone(&blockchain),
+    );
 
     let mut consensus = Consensus::new();
 
