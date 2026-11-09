@@ -19,3 +19,7 @@ Nodes share transactions on the gossipsub topic `rustchain-transactions`. Every 
 ## Block propagation
 
 Each node publishes the blocks it has produced on the topic `rustchain-blocks`, and gossipsub forwards them to the rest of the network. A received block goes through `Blockchain::add_block`. Blocks wait to be announced while no peer is subscribed.
+
+## Synchronization
+
+A node asks a peer for the blocks it is missing through the request-response protocol `/rustchain/sync/1`, when the connection is established and when a gossiped block shows that it is behind. A response holds up to `MAX_BLOCKS_PER_BATCH` blocks, and a full response is followed by another request. The blocks of a response are added while holding the chain lock, so that the consensus thread does not produce on a partial state.

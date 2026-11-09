@@ -146,6 +146,12 @@
 - **Why / evidence:** gossipsub already forwards messages through the mesh, so a node only has to publish what it created. Filtering by author also prevents announcing again the blocks obtained from others.
 - **Outcome:** a test produces a block on one node and finds it on a peer.
 
+### Chain synchronization
+
+- **What:** added a request-response protocol that returns the blocks from a given height, used on connection and when a gossiped block is ahead of the local chain.
+- **Why / evidence:** gossip only carries blocks to the nodes connected at that moment, so a node that joins later has to ask for the past.
+- **Outcome:** a test connects a node with only the genesis block to a peer with three more blocks and finds them on the new node.
+
 ## Consensus
 
 ### Running flag set before the production thread starts

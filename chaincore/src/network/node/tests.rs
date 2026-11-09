@@ -124,3 +124,21 @@ async fn propagates_a_produced_block_to_a_peer() {
 
     assert!(wait_until(|| second.lock().unwrap().current_index() == 1).await);
 }
+
+#[tokio::test]
+async fn synchronizes_the_chain_when_connecting_to_a_peer() {
+    let producer = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let first = create_chain(&producer);
+    let second = create_chain(&producer);
+    let address = free_address();
+
+    for _ in 0..3 {
+        add_block(&first, &producer);
+    }
+
+    start_node(&address, vec![], &first, &producer);
+    start_node(&free_address(), vec![address], &second, &other);
+
+    assert!(wait_until(|| second.lock().unwrap().current_index() == 3).await);
+}

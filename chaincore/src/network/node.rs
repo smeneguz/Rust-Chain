@@ -8,8 +8,9 @@ use std::{
 use libp2p::{
     futures::StreamExt,
     gossipsub::{self, IdentTopic},
+    request_response::{self, ResponseChannel},
     swarm::SwarmEvent,
-    Multiaddr, Swarm,
+    Multiaddr, PeerId, Swarm,
 };
 use log::{info, warn};
 use tokio::time::interval;
@@ -22,7 +23,7 @@ use crate::{
 };
 
 use super::{
-    swarm::{create_swarm, NodeBehaviour, NodeBehaviourEvent},
+    swarm::{create_swarm, NodeBehaviour, NodeBehaviourEvent, SyncRequest, SyncResponse},
     NetworkSettings,
 };
 
@@ -96,30 +97,98 @@ impl Network {
             }
             SwarmEvent::ConnectionEstablished { peer_id, .. } => {
                 info!("Connected to peer {}", peer_id);
+                self.request_sync(peer_id);
             }
             SwarmEvent::Behaviour(NodeBehaviourEvent::Gossipsub(gossipsub::Event::Message {
+                propagation_source,
                 message,
                 ..
-            })) => self.handle_message(message),
+            })) => self.handle_message(propagation_source, message),
+            SwarmEvent::Behaviour(NodeBehaviourEvent::Sync(request_response::Event::Message {
+                peer,
+                message,
+                ..
+            })) => match message {
+                request_response::Message::Request {
+                    request, channel, ..
+                } => self.answer_sync(request, channel),
+                request_response::Message::Response { response, .. } => {
+                    self.receive_sync(peer, response)
+                }
+            },
             _ => {}
         }
     }
 
-    fn handle_message(&mut self, message: gossipsub::Message) {
+    fn handle_message(&mut self, source: PeerId, message: gossipsub::Message) {
         if message.topic == self.transactions_topic.hash() {
             self.receive_transaction(&message.data);
         } else if message.topic == self.blocks_topic.hash() {
-            self.receive_block(&message.data);
+            self.receive_block(source, &message.data);
         }
     }
 
-    fn receive_block(&mut self, data: &[u8]) {
+    fn request_sync(&mut self, peer: PeerId) {
+        let from_index = self.blockchain.lock().unwrap().current_index() + 1;
+
+        self.swarm
+            .behaviour_mut()
+            .sync
+            .send_request(&peer, SyncRequest { from_index });
+    }
+
+    fn answer_sync(&mut self, request: SyncRequest, channel: ResponseChannel<SyncResponse>) {
+        let blocks = self
+            .blockchain
+            .lock()
+            .unwrap()
+            .get_blocks_from(request.from_index, MAX_BLOCKS_PER_BATCH);
+
+        if self
+            .swarm
+            .behaviour_mut()
+            .sync
+            .send_response(channel, SyncResponse { blocks })
+            .is_err()
+        {
+            warn!("Unable to answer a synchronization request");
+        }
+    }
+
+    fn receive_sync(&mut self, peer: PeerId, response: SyncResponse) {
+        let has_more = response.blocks.len() == MAX_BLOCKS_PER_BATCH;
+
+        {
+            let mut blockchain = self.blockchain.lock().unwrap();
+
+            for block in response.blocks {
+                blockchain.add_block(block);
+            }
+        }
+
+        if has_more {
+            self.request_sync(peer);
+        }
+    }
+
+    fn receive_block(&mut self, source: PeerId, data: &[u8]) {
         let Ok(block) = serde_json::from_slice::<Block>(data) else {
             warn!("Received a block that cannot be decoded");
             return;
         };
 
-        self.blockchain.lock().unwrap().add_block(block);
+        let is_behind = {
+            let mut blockchain = self.blockchain.lock().unwrap();
+            let is_behind = block.index > blockchain.current_index() + 1;
+
+            blockchain.add_block(block);
+
+            is_behind
+        };
+
+        if is_behind {
+            self.request_sync(source);
+        }
     }
 
     fn announce_blocks(&mut self) {
