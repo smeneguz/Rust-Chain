@@ -14,6 +14,7 @@ use tokio::runtime::Runtime;
 use crate::{blockchain::Blockchain, crypto::PublicKey};
 
 pub mod node;
+pub mod payment_proof;
 pub mod swarm;
 
 pub const INITIAL_SYNC_TIMEOUT: Duration = Duration::from_secs(5);

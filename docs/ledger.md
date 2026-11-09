@@ -401,3 +401,9 @@
 - **What:** added `BlockHeader`, `Block::header` and `Blockchain::get_headers`.
 - **Why / evidence:** a client that does not download transactions needs something of fixed size to check, and the root in the header is what proofs are verified against.
 - **Outcome:** tests check a valid header, an altered root and a wrong author.
+
+### Payment proofs
+
+- **What:** added `create_payment_proof` and `verify_payment`, which check a payment with headers and a proof only.
+- **Why / evidence:** this is the use that justifies the tree. The check starts from the genesis hash because nothing else can be trusted by a client that does not validate transactions.
+- **Outcome:** tests confirm a payment and reject a wrong transaction, another chain, a removed header and an altered genesis header, whose root was otherwise unchecked.

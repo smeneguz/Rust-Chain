@@ -13,3 +13,9 @@ A proof lists the sibling of each node on the path from a leaf to the root, with
 ## Headers
 
 `BlockHeader` holds a block without its transactions, replaced by their root. A header can be checked on its own: its hash, its proof of work and the signature of its author.
+
+## Payment proofs
+
+`create_payment_proof` answers with the headers of the chain and, if the transaction is on it, the block index and its Merkle proof. `verify_payment` starts from the genesis hash the client already trusts, checks that every header is valid and linked to the previous one, and verifies the proof against the root of the indicated header. The number of confirmations is the distance from the tip.
+
+The client trusts the headers of the peer that answers: it cannot check the transactions, so it relies on the work behind them.
