@@ -418,7 +418,7 @@ impl Blockchain {
         for block in store.read_blocks()? {
             let index = block.index;
 
-            if !self.add_block(block) {
+            if !self.add_block(block) || self.current_index() != index {
                 return Err(format!("Stored block {} is not valid", index).into());
             }
         }

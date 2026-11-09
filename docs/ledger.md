@@ -96,6 +96,12 @@
 - **Why / evidence:** a restarted node used to lose its whole chain. Replaying through `add_block` rebuilds the unspent outputs without storing them separately, so they can never disagree with the blocks.
 - **Outcome:** tests restart a chain from its file, check that blocks are not stored twice, and refuse an altered file.
 
+### Missing blocks in the store
+
+- **What:** `Blockchain::restore_from` checks that each stored block reaches the height it declares.
+- **Why / evidence:** `add_block` returns `true` for a block it only keeps as pending, so a file with a line removed restored a shorter chain without any error, and a transfer disappeared.
+- **Outcome:** a test removes a line and finds the restore refused.
+
 ## Network
 
 ### Network draft removed
