@@ -10,8 +10,11 @@ use std::{
 use chaincore::{
     blockchain::Blockchain,
     consensus::{
-        consensus_algorithm::ConsensusAlgorithm, dummy_consensus::DummyConsensus,
-        proof_of_authority::ProofOfAuthority, Consensus,
+        consensus_algorithm::ConsensusAlgorithm,
+        dummy_consensus::DummyConsensus,
+        proof_of_authority::ProofOfAuthority,
+        proof_of_work::{ProofOfWork, ProofOfWorkSettings},
+        Consensus,
     },
     crypto::KeyPair,
     network::{start_network, NetworkSettings, INITIAL_SYNC_TIMEOUT},
@@ -56,6 +59,20 @@ fn create_proof_of_authority(
     Ok(Some(poa))
 }
 
+fn create_proof_of_work(settings: &ConsensusSettings, key_pair: &KeyPair) -> Option<ProofOfWork> {
+    let ConsensusSettings::Pow { difficulty, reward } = settings else {
+        return None;
+    };
+
+    Some(ProofOfWork::new(
+        key_pair.clone(),
+        ProofOfWorkSettings {
+            initial_difficulty: *difficulty,
+            block_reward: *reward,
+        },
+    ))
+}
+
 fn start(args: &Args) -> Result<(), Box<dyn Error>> {
     let directory = Path::new(&args.directory);
 
@@ -77,6 +94,16 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
             .lock()
             .unwrap()
             .set_block_verifier(Box::new(move |block| rules.verify_block(block)));
+    }
+
+    let pow = create_proof_of_work(&genesis.consensus, &key_pair);
+
+    if let Some(pow) = &pow {
+        let rules = pow.clone();
+        let mut blockchain = blockchain.lock().unwrap();
+
+        blockchain.set_block_reward(pow.block_reward());
+        blockchain.set_block_verifier(Box::new(move |block| rules.verify_block(block)));
     }
 
     blockchain
@@ -101,6 +128,10 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
 
     if let Some(poa) = poa {
         consensus.start_consensus(poa, Arc::clone(&blockchain));
+    } else if let Some(pow) = pow {
+        if config.mining {
+            consensus.start_consensus(pow, Arc::clone(&blockchain));
+        }
     } else if let ConsensusSettings::Dummy { wait } = genesis.consensus {
         consensus.start_consensus(
             DummyConsensus::new(key_pair.clone(), Duration::from_millis(wait)),

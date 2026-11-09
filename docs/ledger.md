@@ -319,3 +319,9 @@
 - **What:** the miner receives `block_reward` plus the fees, and `Blockchain::set_block_reward` raises the coinbase limit accordingly.
 - **Why / evidence:** in an open network mining has a real cost, and the reward pays for it and puts new funds into circulation. Proof of Authority keeps a reward of zero.
 - **Outcome:** tests check the miner balance and the coinbase limit.
+
+### Proof of Work from the genesis file
+
+- **What:** the genesis file can select `pow`, and `run` starts the engine and registers its rules and its reward before the network starts.
+- **Why / evidence:** every node must apply the same difficulty and reward from the first block.
+- **Outcome:** a node mines blocks and earns the reward from its configuration directory.

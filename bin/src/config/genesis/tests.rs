@@ -70,3 +70,19 @@ fn reads_the_proof_of_authority_validators() {
     assert_eq!(block_time, 1000);
     assert_eq!(validators, vec!["aa", "bb"]);
 }
+
+#[test]
+fn reads_the_proof_of_work_settings() {
+    let settings: crate::config::genesis::ConsensusSettings = serde_json::from_str(
+        r#"{ "engine": "pow", "config": { "difficulty": 12, "reward": 50 } }"#,
+    )
+    .unwrap();
+
+    assert!(matches!(
+        settings,
+        crate::config::genesis::ConsensusSettings::Pow {
+            difficulty: 12,
+            reward: 50,
+        }
+    ));
+}

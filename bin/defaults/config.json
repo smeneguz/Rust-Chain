@@ -2,6 +2,7 @@
 	"port": 23101,
 	"host": "127.0.0.1",
 	"nodes": [],
+	"mining": true,
 	"node_identity": {
 		"public": "",
 		"private": ""

@@ -34,11 +34,17 @@ fn parse_private_key(value: &str) -> Result<PrivateKey, Box<dyn Error>> {
     Ok(PrivateKey::from_bytes(&bytes))
 }
 
+fn mining_enabled() -> bool {
+    true
+}
+
 #[derive(Deserialize)]
 pub struct Config {
     pub port: u16,
     pub host: String,
     pub nodes: Vec<String>,
+    #[serde(default = "mining_enabled")]
+    pub mining: bool,
     pub node_identity: NodeIdentity,
 }
 

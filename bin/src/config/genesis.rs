@@ -18,6 +18,10 @@ pub enum ConsensusSettings {
         block_time: u64,
         validators: Vec<String>,
     },
+    Pow {
+        difficulty: u32,
+        reward: u64,
+    },
 }
 
 #[derive(Deserialize)]

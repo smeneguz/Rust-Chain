@@ -110,6 +110,10 @@ impl ProofOfWork {
         }
     }
 
+    pub fn block_reward(&self) -> u64 {
+        self.settings.block_reward
+    }
+
     fn build_candidate(
         &self,
         index: u32,
