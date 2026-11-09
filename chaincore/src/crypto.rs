@@ -4,6 +4,7 @@ pub mod backends;
 pub mod crypto_backend;
 pub mod crypto_hasher;
 pub mod hashers;
+pub mod serialization;
 
 pub type Signature = <ActiveCryptoBackend as crypto_backend::CryptoBackend>::Signature;
 pub type PublicKey = <ActiveCryptoBackend as crypto_backend::CryptoBackend>::PublicKey;

@@ -69,3 +69,49 @@ fn coinbase_hash_depends_on_the_block_index() {
     assert!(first.is_coinbase_tx());
     assert_ne!(first.hash, second.hash);
 }
+
+fn create_transfer_transaction() -> Transaction {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+
+    Transaction::new(
+        vec![TransactionInput::new(
+            Hash::zero(),
+            0,
+            &key_pair.public_key,
+            &key_pair.private_key,
+        )],
+        vec![TransactionOutput {
+            amount: 10,
+            recipient: key_pair.public_key.clone(),
+        }],
+    )
+}
+
+#[test]
+fn transaction_survives_the_json_round_trip() {
+    let transaction = create_transfer_transaction();
+
+    let json = serde_json::to_string(&transaction).unwrap();
+
+    assert_eq!(
+        serde_json::from_str::<Transaction>(&json).unwrap(),
+        transaction
+    );
+}
+
+#[test]
+fn transaction_json_encodes_the_hash_as_hex() {
+    let transaction = create_transfer_transaction();
+
+    let value = serde_json::to_value(&transaction).unwrap();
+
+    assert_eq!(value["hash"], transaction.print_hash());
+}
+
+#[test]
+fn transaction_json_rejects_a_hash_of_the_wrong_length() {
+    let mut value = serde_json::to_value(create_transfer_transaction()).unwrap();
+    value["hash"] = serde_json::json!("abcd");
+
+    assert!(serde_json::from_value::<Transaction>(value).is_err());
+}

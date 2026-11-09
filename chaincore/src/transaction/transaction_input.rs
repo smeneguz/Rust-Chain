@@ -1,16 +1,22 @@
+use serde::{Deserialize, Serialize};
+
 use crate::crypto::{
     backends::ActiveCryptoBackend,
     crypto_backend::{CryptoBackend, CryptoKey},
     crypto_hasher::{CryptoHash, CryptoHasher},
     hashers::ActiveCryptoHasher,
+    serialization::{hex_hash, hex_public_key, hex_signature},
     Hash, PrivateKey, PublicKey, Signature,
 };
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct TransactionInput {
+    #[serde(with = "hex_hash")]
     pub previous_tx_hash: Hash,
     pub output_index: u32,
+    #[serde(with = "hex_signature")]
     pub signature: Signature,
+    #[serde(with = "hex_public_key")]
     pub public_key: PublicKey,
 }
 

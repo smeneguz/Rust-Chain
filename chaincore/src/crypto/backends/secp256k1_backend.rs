@@ -79,6 +79,10 @@ impl CryptoSignature for Signature {
     fn to_bytes(&self) -> Self::Bytes {
         self.0.to_bytes().into()
     }
+
+    fn from_bytes(bytes: &Self::Bytes) -> Option<Self> {
+        _S::from_slice(bytes).ok().map(Signature)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

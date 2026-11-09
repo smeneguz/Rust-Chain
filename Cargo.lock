@@ -106,6 +106,8 @@ dependencies = [
  "log",
  "ml-dsa",
  "rand",
+ "serde",
+ "serde_json",
  "sha2",
  "sha3",
 ]

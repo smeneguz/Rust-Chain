@@ -17,8 +17,9 @@ pub trait CryptoKey {
     fn from_bytes(bytes: &Self::Bytes) -> Self;
 }
 
-pub trait CryptoSignature {
+pub trait CryptoSignature: Sized {
     type Bytes;
 
     fn to_bytes(&self) -> Self::Bytes;
+    fn from_bytes(bytes: &Self::Bytes) -> Option<Self>;
 }

@@ -48,6 +48,10 @@ impl CryptoSignature for Signature {
     fn to_bytes(&self) -> Self::Bytes {
         self.0.encode().to_vec()
     }
+
+    fn from_bytes(bytes: &Self::Bytes) -> Option<Self> {
+        _S::<MlDsa65>::decode(bytes.as_slice().try_into().ok()?).map(Signature)
+    }
 }
 
 impl std::hash::Hash for Signature {

@@ -90,6 +90,12 @@
 - **Why / evidence:** students have only seen Tokio and libp2p in standalone projects, never the network layer of this project, and the history should introduce each part when the course reaches it.
 - **Outcome:** the draft remains in the local tag `history-original`, and the `network` branch keeps the Noise backend draft. The network layer is rebuilt when the course reaches it.
 
+### Transaction wire format
+
+- **What:** `Transaction`, `TransactionInput` and `TransactionOutput` derive `Serialize` and `Deserialize`, with hex helpers for hashes, keys and signatures. `CryptoSignature` gained `from_bytes`.
+- **Why / evidence:** nodes must exchange transactions, and JSON with hex strings can be read in a terminal and reproduced by each student's client.
+- **Outcome:** round trip tests pass on all three cryptographic backends.
+
 ## Consensus
 
 ### Running flag set before the production thread starts

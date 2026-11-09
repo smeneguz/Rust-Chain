@@ -58,6 +58,10 @@ impl CryptoSignature for Signature {
     fn to_bytes(&self) -> Self::Bytes {
         self.0
     }
+
+    fn from_bytes(bytes: &Self::Bytes) -> Option<Self> {
+        Some(Signature(*bytes))
+    }
 }
 
 impl fmt::Debug for Signature {

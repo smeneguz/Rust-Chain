@@ -3,6 +3,7 @@ pub mod transaction_output;
 
 use std::collections::HashSet;
 
+use serde::{Deserialize, Serialize};
 use transaction_input::TransactionInput;
 use transaction_output::TransactionOutput;
 
@@ -12,12 +13,14 @@ use crate::{
         crypto_backend::{CryptoKey, CryptoSignature},
         crypto_hasher::{CryptoHash, CryptoHasher},
         hashers::ActiveCryptoHasher,
+        serialization::hex_hash,
         Hash,
     },
 };
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Transaction {
+    #[serde(with = "hex_hash")]
     pub hash: Hash,
     pub inputs: Vec<TransactionInput>,
     pub outputs: Vec<TransactionOutput>,
