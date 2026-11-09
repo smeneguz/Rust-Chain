@@ -115,3 +115,9 @@
 - **What:** added `ProofOfAuthority::expected_signer`, a round robin over the sorted validators keyed by block index.
 - **Why / evidence:** the height is known to every node and needs no synchronised clock.
 - **Outcome:** the turn is a pure function, tested without running the engine.
+
+### Timed Proof of Authority engine
+
+- **What:** implemented `ConsensusAlgorithm` for `ProofOfAuthority`, with a local signer, `block_time` and the `BlockMetadata::PoA` variant.
+- **Why / evidence:** the timer is anchored to the previous block so all validators measure from the same instant. Empty blocks keep the chain advancing and the rotation observable.
+- **Outcome:** a test runs two validators on one shared chain and checks that every block comes from the expected author.

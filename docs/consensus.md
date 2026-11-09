@@ -27,3 +27,7 @@ It produces a block at every check once the chain is initialized, so `wait` acts
 Only the validators in the authorized set may produce blocks. The set is kept sorted by the bytes of each public key, so two nodes that know the same validators hold them in the same order, whatever order they learned them in.
 
 The validator expected at a given height is `signers[block_index % signers.len()]`. The function depends only on the height and on the validator set, so every node computes the same answer without communicating.
+
+A validator builds blocks with its local key and `BlockMetadata::PoA`. `verify_block` checks that the author is an authorized validator and that the signature matches.
+
+A validator produces when three conditions hold: it has a local signing key, it is the expected validator for the next height, and at least `block_time` has passed since the timestamp of the last block. `wait` polls ten times per `block_time`. Blocks are produced even when the mempool is empty.
