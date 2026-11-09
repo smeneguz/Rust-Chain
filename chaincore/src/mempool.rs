@@ -3,7 +3,9 @@ use std::collections::HashSet;
 use log::debug;
 use mempool_entry::MempoolEntry;
 
-use crate::block::Block;
+use crate::{
+    block::Block, blockchain::utxo_ref::UtxoRef, transaction::transaction_input::TransactionInput,
+};
 
 pub mod mempool_entry;
 
@@ -53,6 +55,15 @@ impl Mempool {
             entry.fee
         );
         self.entries.insert(entry)
+    }
+
+    pub fn is_output_reserved(&self, input: &TransactionInput) -> bool {
+        let output = UtxoRef::from_input(input);
+
+        self.entries
+            .iter()
+            .flat_map(|entry| &entry.tx.inputs)
+            .any(|pending| UtxoRef::from_input(pending) == output)
     }
 
     pub fn remove_entry(&mut self, entry: &MempoolEntry) -> bool {

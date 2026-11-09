@@ -26,4 +26,4 @@ While the node runs, the main thread reads commands from standard input and shar
 
 `balance` prints the balance of the node identity, and `balance <public key>` the balance of any key.
 
-`send <public key> <amount> <fee>` builds a transfer from the outputs of the node identity and adds it to the mempool. The amounts move when a block includes the transaction. Any excess over `amount + fee` returns to the sender as change.
+`send <public key> <amount> <fee>` builds a transfer from the outputs of the node identity and adds it to the mempool. The amounts move when a block includes the transaction. Any excess over `amount + fee` returns to the sender as change. The mempool holds at most one pending transaction per output, so a second transfer that needs an output already reserved is rejected until a block includes the first one.

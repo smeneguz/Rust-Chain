@@ -298,3 +298,36 @@ fn transfer_is_not_created_without_enough_funds() {
         .create_transfer(&sender, &recipient.public_key, 100, 1)
         .is_none());
 }
+
+#[test]
+fn rejects_a_transaction_spending_an_output_reserved_in_the_mempool() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&sender);
+
+    let first = chain
+        .create_transfer(&sender, &recipient.public_key, 30, 5)
+        .unwrap();
+    let second = chain
+        .create_transfer(&sender, &recipient.public_key, 10, 5)
+        .unwrap();
+
+    assert!(chain.add_transaction(first));
+    assert!(!chain.add_transaction(second));
+    assert_eq!(chain.get_mempool_length(), 1);
+}
+
+#[test]
+fn rejects_a_transaction_received_twice() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&sender);
+
+    let transfer = chain
+        .create_transfer(&sender, &recipient.public_key, 30, 5)
+        .unwrap();
+
+    assert!(chain.add_transaction(transfer.clone()));
+    assert!(!chain.add_transaction(transfer));
+    assert_eq!(chain.get_mempool_length(), 1);
+}

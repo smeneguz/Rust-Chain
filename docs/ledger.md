@@ -76,6 +76,12 @@
 - **Why / evidence:** blocks need transactions, and until now no running node could receive one.
 - **Outcome:** the mempool fills from the terminal and the next block includes the transfer.
 
+### Conflicting transactions in the mempool
+
+- **What:** `Blockchain::add_transaction` rejects a transaction with an input already used by a pending transaction, through `Mempool::is_output_reserved`.
+- **Why / evidence:** an output stays unspent until a block consumes it, so two transfers sent within one block time both passed `check_transaction`. The block holding both was invalid, the entries stayed in the mempool and every later block failed the same way, halting the chain. Resubmitting a transaction had the same effect, because the receive timestamp is part of the `MempoolEntry` identity. The check is outside `check_transaction`, which also runs on the entries already pending and would make each one conflict with itself.
+- **Outcome:** the first transaction received wins and the chain keeps advancing. Lifted from the deliberate flaws kept for the course, together with an explanation in the slides.
+
 ## Network
 
 ### Network draft removed

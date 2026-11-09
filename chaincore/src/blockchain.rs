@@ -474,6 +474,18 @@ impl Blockchain {
             return false;
         }
 
+        if tx
+            .inputs
+            .iter()
+            .any(|input| self.mempool.is_output_reserved(input))
+        {
+            debug!(
+                "Transaction {} discarded because an input is reserved by a pending transaction",
+                tx_hash
+            );
+            return false;
+        }
+
         self.mempool
             .add_entry(MempoolEntry::new(tx, totals.calculate_fee()));
 
