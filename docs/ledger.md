@@ -389,3 +389,9 @@
 - **What:** `Block::create_hash` takes the root of the transactions, and `Candidate` computes it once.
 - **Why / evidence:** the hash used to go through every transaction, once per mining attempt. This changes the hash of every block, so existing chains and `chain.jsonl` files stop being valid, which makes it an incompatible change of the rules.
 - **Outcome:** a test checks that the block hash depends on the transactions.
+
+### Inclusion proofs
+
+- **What:** added `merkle_proof` and `verify_merkle_proof`.
+- **Why / evidence:** this is the only capability the tree adds over hashing the list: with 256 transactions a proof holds 8 hashes instead of 256.
+- **Outcome:** a test verifies every leaf of every list size from 1 to 33, covering the nodes that move up unchanged.

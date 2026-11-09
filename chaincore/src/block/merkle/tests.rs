@@ -4,7 +4,7 @@ use crate::crypto::{
     Hash,
 };
 
-use super::merkle_root;
+use super::{merkle_proof, merkle_root, verify_merkle_proof};
 
 fn leaf(value: u8) -> Hash {
     let mut hasher = ActiveCryptoHasher::new();
@@ -47,4 +47,39 @@ fn an_inner_node_cannot_be_presented_as_a_leaf() {
     let root = merkle_root(&[leaf(1), leaf(2)]);
 
     assert_ne!(root, merkle_root(&[root]));
+}
+
+#[test]
+fn every_leaf_has_a_valid_proof_for_any_list_size() {
+    for size in 1..=33u8 {
+        let leaves: Vec<Hash> = (0..size).map(leaf).collect();
+        let root = merkle_root(&leaves);
+
+        for (index, value) in leaves.iter().enumerate() {
+            let proof = merkle_proof(&leaves, index).unwrap();
+
+            assert!(verify_merkle_proof(&root, value, &proof));
+        }
+    }
+}
+
+#[test]
+fn a_proof_does_not_verify_another_leaf() {
+    let leaves: Vec<Hash> = (0..8).map(leaf).collect();
+    let root = merkle_root(&leaves);
+    let proof = merkle_proof(&leaves, 3).unwrap();
+
+    assert!(!verify_merkle_proof(&root, &leaf(200), &proof));
+}
+
+#[test]
+fn a_proof_grows_with_the_logarithm_of_the_list() {
+    let leaves: Vec<Hash> = (0..=255).map(leaf).collect();
+
+    assert_eq!(merkle_proof(&leaves, 7).unwrap().steps.len(), 8);
+}
+
+#[test]
+fn there_is_no_proof_outside_the_list() {
+    assert!(merkle_proof(&[leaf(1)], 1).is_none());
 }
