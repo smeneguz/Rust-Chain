@@ -1,3 +1,5 @@
+use log::error;
+
 use crate::{
     block::{Block, MAX_TRANSACTIONS_PER_BLOCK},
     blockchain::Blockchain,
@@ -29,5 +31,33 @@ pub trait ConsensusAlgorithm: Send + 'static {
         entries.truncate(MAX_TRANSACTIONS_PER_BLOCK);
 
         entries
+    }
+
+    fn produce_block(&self, blockchain: &mut Blockchain) {
+        let entries = self.select_mempool_entries_for_block(blockchain.get_mempool());
+
+        let block = self.create_block(
+            blockchain.current_index() + 1,
+            blockchain.get_current_block().hash,
+            entries,
+        );
+
+        let Ok(block) = block else {
+            error!("Unable to produce block!");
+            return;
+        };
+
+        if !self.verify_block(&block) {
+            error!("Produced block {} is invalid", block.print_hash());
+            return;
+        }
+
+        blockchain.add_block(block);
+    }
+
+    fn step(&mut self, blockchain: &mut Blockchain) {
+        if self.should_produce_block(blockchain) {
+            self.produce_block(blockchain);
+        }
     }
 }

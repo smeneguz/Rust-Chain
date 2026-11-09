@@ -127,3 +127,37 @@ fn produces_only_on_an_initialized_chain() {
     assert!(!consensus.should_produce_block(&Blockchain::new("test")));
     assert!(consensus.should_produce_block(&chain));
 }
+
+#[test]
+fn step_adds_a_block_with_the_pending_transaction() {
+    let (mut chain, spend) = create_funded_chain();
+    let spend_hash = spend.hash;
+    chain.add_transaction(spend);
+
+    let mut consensus = DummyConsensus::new(Duration::ZERO);
+    consensus.step(&mut chain);
+
+    assert_eq!(chain.current_index(), 1);
+    assert_eq!(chain.get_mempool_length(), 0);
+    assert_eq!(chain.get_current_block().transactions[0].hash, spend_hash);
+}
+
+#[test]
+fn step_adds_a_block_with_an_empty_mempool() {
+    let (mut chain, _) = create_funded_chain();
+
+    let mut consensus = DummyConsensus::new(Duration::ZERO);
+    consensus.step(&mut chain);
+
+    assert_eq!(chain.current_index(), 1);
+}
+
+#[test]
+fn step_does_nothing_on_an_empty_chain() {
+    let mut chain = Blockchain::new("test");
+
+    let mut consensus = DummyConsensus::new(Duration::ZERO);
+    consensus.step(&mut chain);
+
+    assert!(!chain.is_initialized());
+}

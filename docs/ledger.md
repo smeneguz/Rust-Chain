@@ -53,3 +53,9 @@
 - **What:** added `should_produce_block` and `wait` to the trait. `DummyConsensus` produces at every check once the chain is initialized, and `wait` sleeps for a configured duration.
 - **Why / evidence:** the decision to produce is what most distinguishes one algorithm from another. A timer keeps the dummy engine producing at a regular pace instead of reacting to the mempool.
 - **Outcome:** the trait now covers every operation an engine must define.
+
+### Shared production cycle
+
+- **What:** added `produce_block` and `step` as default methods of the trait.
+- **Why / evidence:** the sequence is the same for every engine; only the decision to produce differs.
+- **Outcome:** an engine defines only what makes it different.

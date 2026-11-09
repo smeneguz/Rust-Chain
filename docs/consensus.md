@@ -11,3 +11,9 @@ Engines select block contents through the default `select_mempool_entries_for_bl
 `DummyConsensus` has no rule about who may produce blocks. It signs with a key pair generated at startup and is used to exercise the operations shared by every engine.
 
 It produces a block at every check once the chain is initialized, so `wait` acts as the timer between blocks. Blocks may be empty.
+
+## Production cycle
+
+`step` asks the engine `should_produce_block` and, on a positive answer, runs the shared `produce_block`: select transactions, `create_block`, `verify_block`, `add_block`.
+
+`verify_block` is applied to blocks the engine has just produced. `Blockchain::add_block` does not call it.
