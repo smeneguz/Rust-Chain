@@ -42,6 +42,23 @@ impl UtxoSet {
         }
     }
 
+    pub fn revert_block(&mut self, block: &Block) {
+        for tx in block.transactions.iter().rev() {
+            for output_index in 0..tx.outputs.len() as u32 {
+                self.utxos.remove(&UtxoRef {
+                    transaction_hash: tx.hash,
+                    output_index,
+                });
+            }
+
+            for input in &tx.inputs {
+                if let Some(utxo) = self.utxos.get_mut(&UtxoRef::from_input(input)) {
+                    utxo.spent_in_block = None;
+                }
+            }
+        }
+    }
+
     pub fn add_utxo(&mut self, utxo_ref: UtxoRef, output: &TransactionOutput) {
         if self.utxos.contains_key(&utxo_ref) {
             debug!("Duplicate UTXO found, skipping: {:?}", utxo_ref);

@@ -339,3 +339,9 @@
 - **What:** added `BlockMetadata::work` and `Block::has_required_work`.
 - **Why / evidence:** two chains can only be compared by the effort spent on them, and the height says nothing about it once the difficulty varies.
 - **Outcome:** a test checks that each difficulty bit doubles the work.
+
+### Undoing a block
+
+- **What:** added `UtxoSet::revert_block`, which removes the outputs a block created and marks as unspent those it consumed.
+- **Why / evidence:** leaving a chain means taking back its effects. Transactions are undone in reverse order because a later one can only depend on an earlier one.
+- **Outcome:** a test applies a block and reverts it.
