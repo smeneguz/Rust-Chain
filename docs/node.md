@@ -16,7 +16,7 @@ The genesis file must be identical on every node. `Genesis::block` builds the fi
 
 ## Persistence
 
-The node appends every block added to the chain to `chain.jsonl`, in its configuration directory, one JSON line per block. At startup it applies those blocks with `Blockchain::add_block` on top of the genesis block, so they go through the same checks as any other block, and it refuses to start if one of them is rejected or does not attach to the chain. Balances are rebuilt from the blocks, and the mempool is not stored.
+The node appends every block added to the chain to `chain.jsonl`, in its configuration directory, one JSON line per block. At startup it applies those blocks with `Blockchain::add_block` on top of the genesis block, so they go through the same checks as any other block, and it refuses to start if one of them is rejected or does not attach to the chain. A last line without its newline comes from a write that was interrupted, and is removed from the file. Balances are rebuilt from the blocks, and the mempool is not stored.
 
 ## Running a node
 

@@ -129,6 +129,32 @@ fn refuses_a_file_with_an_altered_block() {
 }
 
 #[test]
+fn discards_a_block_written_only_in_part() {
+    let author = ActiveCryptoBackend::generate_keypair();
+    let genesis = create_genesis(&author);
+    let path = temporary_path();
+
+    let mut chain = create_chain(&genesis, &path);
+    let first = create_block(1, &genesis, &author);
+    assert!(chain.add_block(first.clone()));
+    drop(chain);
+
+    let mut content = fs::read_to_string(&path).unwrap();
+    content.push_str("{\"index\":2,\"hash\":\"ab");
+    fs::write(&path, content).unwrap();
+
+    let mut chain = create_chain(&genesis, &path);
+    assert_eq!(chain.current_index(), 1);
+
+    assert!(chain.add_block(create_block(2, &first, &author)));
+    drop(chain);
+
+    assert_eq!(create_chain(&genesis, &path).current_index(), 2);
+
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn refuses_a_file_with_a_missing_block() {
     let author = ActiveCryptoBackend::generate_keypair();
     let genesis = create_genesis(&author);

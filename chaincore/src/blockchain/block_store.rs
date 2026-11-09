@@ -35,9 +35,15 @@ impl BlockStore {
         self.file.seek(SeekFrom::Start(0))?;
         self.file.read_to_string(&mut content)?;
 
+        let complete = content.rfind('\n').map_or(0, |position| position + 1);
+
+        if complete < content.len() {
+            self.file.set_len(complete as u64)?;
+        }
+
         let mut blocks = Vec::new();
 
-        for line in content.lines() {
+        for line in content[..complete].lines() {
             blocks.push(serde_json::from_str(line)?);
         }
 
