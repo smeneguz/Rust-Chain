@@ -100,3 +100,20 @@ fn block_survives_the_json_round_trip() {
     assert_eq!(decoded, block);
     assert!(decoded.is_valid());
 }
+
+#[test]
+fn rejects_a_block_signed_by_another_key() {
+    let victim = ActiveCryptoBackend::generate_keypair();
+    let attacker = ActiveCryptoBackend::generate_keypair();
+
+    let block = Block::new(
+        1,
+        Hash::zero(),
+        vec![],
+        BlockMetadata::None,
+        &victim.public_key,
+        &attacker.private_key,
+    );
+
+    assert!(!block.is_valid());
+}

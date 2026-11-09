@@ -13,3 +13,7 @@ Input and output totals use checked additions. A total that does not fit in a `u
 The hash of a transaction is recomputed from its content and must match the declared one.
 
 The signature of an input covers the outputs of the transaction, so that changing where the funds go invalidates it.
+
+## Blocks
+
+The hash of a block is recomputed, and its signature must match the declared author.

@@ -127,8 +127,16 @@ impl Block {
         return true;
     }
 
+    fn has_valid_signature(&self) -> bool {
+        ActiveCryptoBackend::verify(&self.hash.as_bytes(), &self.signature, &self.author)
+    }
+
     pub fn is_valid(&self) -> bool {
         if !self.is_hash_valid() {
+            return false;
+        }
+
+        if !self.has_valid_signature() {
             return false;
         }
 

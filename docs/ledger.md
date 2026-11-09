@@ -269,3 +269,9 @@
 - **What:** `TransactionInput` signs the referenced output, the public key and all the outputs of the transaction. `Transaction::transfer` builds the outputs first and then signs each input.
 - **Why / evidence:** the signature covered only the referenced output, so a relaying node could replace the recipient and recompute the hash while the signature stayed valid.
 - **Outcome:** a transaction with altered outputs is rejected.
+
+### Block signature
+
+- **What:** `Block::is_valid` verifies the signature against the author.
+- **Why / evidence:** any client could publish a block naming someone else as its author.
+- **Outcome:** a block signed with a different key is rejected.
