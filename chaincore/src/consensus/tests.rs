@@ -24,7 +24,13 @@ fn starts_and_stops_consensus() {
 
     assert!(!consensus.is_running());
 
-    consensus.start_consensus(DummyConsensus::new(Duration::from_millis(10)), blockchain);
+    consensus.start_consensus(
+        DummyConsensus::new(
+            ActiveCryptoBackend::generate_keypair(),
+            Duration::from_millis(10),
+        ),
+        blockchain,
+    );
     assert!(consensus.is_running());
 
     consensus.stop_consensus();
@@ -72,7 +78,10 @@ fn produces_a_block_from_its_own_thread() {
     let mut consensus = Consensus::new();
 
     consensus.start_consensus(
-        DummyConsensus::new(Duration::from_millis(10)),
+        DummyConsensus::new(
+            ActiveCryptoBackend::generate_keypair(),
+            Duration::from_millis(10),
+        ),
         Arc::clone(&blockchain),
     );
     sleep(Duration::from_millis(200));

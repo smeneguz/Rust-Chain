@@ -81,7 +81,7 @@ fn selects_entries_by_descending_fee() {
     mempool.add_entry(create_entry(1, 3));
     mempool.add_entry(create_entry(2, 2));
 
-    let consensus = DummyConsensus::new(Duration::ZERO);
+    let consensus = DummyConsensus::new(ActiveCryptoBackend::generate_keypair(), Duration::ZERO);
     let fees: Vec<u64> = consensus
         .select_mempool_entries_for_block(&mempool)
         .iter()
@@ -96,7 +96,7 @@ fn creates_a_block_with_the_selected_transactions() {
     let entry = create_entry(0, 1);
     let tx_hash = entry.tx.hash;
 
-    let consensus = DummyConsensus::new(Duration::ZERO);
+    let consensus = DummyConsensus::new(ActiveCryptoBackend::generate_keypair(), Duration::ZERO);
     let block = consensus
         .create_block(1, Hash::zero(), vec![entry])
         .ok()
@@ -110,7 +110,7 @@ fn creates_a_block_with_the_selected_transactions() {
 
 #[test]
 fn verifies_a_block_it_created() {
-    let consensus = DummyConsensus::new(Duration::ZERO);
+    let consensus = DummyConsensus::new(ActiveCryptoBackend::generate_keypair(), Duration::ZERO);
     let block = consensus
         .create_block(1, Hash::zero(), vec![])
         .ok()
@@ -121,7 +121,7 @@ fn verifies_a_block_it_created() {
 
 #[test]
 fn produces_only_on_an_initialized_chain() {
-    let consensus = DummyConsensus::new(Duration::ZERO);
+    let consensus = DummyConsensus::new(ActiveCryptoBackend::generate_keypair(), Duration::ZERO);
     let (chain, _) = create_funded_chain();
 
     assert!(!consensus.should_produce_block(&Blockchain::new("test")));
@@ -134,7 +134,8 @@ fn step_adds_a_block_with_the_pending_transaction() {
     let spend_hash = spend.hash;
     chain.add_transaction(spend);
 
-    let mut consensus = DummyConsensus::new(Duration::ZERO);
+    let mut consensus =
+        DummyConsensus::new(ActiveCryptoBackend::generate_keypair(), Duration::ZERO);
     consensus.step(&mut chain);
 
     assert_eq!(chain.current_index(), 1);
@@ -146,7 +147,8 @@ fn step_adds_a_block_with_the_pending_transaction() {
 fn step_adds_a_block_with_an_empty_mempool() {
     let (mut chain, _) = create_funded_chain();
 
-    let mut consensus = DummyConsensus::new(Duration::ZERO);
+    let mut consensus =
+        DummyConsensus::new(ActiveCryptoBackend::generate_keypair(), Duration::ZERO);
     consensus.step(&mut chain);
 
     assert_eq!(chain.current_index(), 1);
@@ -156,7 +158,8 @@ fn step_adds_a_block_with_an_empty_mempool() {
 fn step_does_nothing_on_an_empty_chain() {
     let mut chain = Blockchain::new("test");
 
-    let mut consensus = DummyConsensus::new(Duration::ZERO);
+    let mut consensus =
+        DummyConsensus::new(ActiveCryptoBackend::generate_keypair(), Duration::ZERO);
     consensus.step(&mut chain);
 
     assert!(!chain.is_initialized());

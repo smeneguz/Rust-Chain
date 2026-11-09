@@ -28,6 +28,12 @@
 - **Why / evidence:** the identity written by `create-config` was never read.
 - **Outcome:** a test loads the identity written by `create-config` and signs with it.
 
+### Dummy engine signs with the node identity
+
+- **What:** `DummyConsensus::new` receives the key pair instead of generating one.
+- **Why / evidence:** the author of the blocks changed at every restart.
+- **Outcome:** the author of the blocks is the identity of the node.
+
 ## Network
 
 ### Network draft removed

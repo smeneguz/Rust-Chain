@@ -3,7 +3,7 @@ use std::{thread::sleep, time::Duration};
 use crate::{
     block::{block_metadata::BlockMetadata, Block},
     blockchain::Blockchain,
-    crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, Hash, KeyPair},
+    crypto::{Hash, KeyPair},
     mempool::mempool_entry::MempoolEntry,
 };
 
@@ -18,9 +18,9 @@ pub struct DummyConsensus {
 }
 
 impl DummyConsensus {
-    pub fn new(step_duration: Duration) -> Self {
+    pub fn new(author: KeyPair, step_duration: Duration) -> Self {
         Self {
-            author: ActiveCryptoBackend::generate_keypair(),
+            author,
             step_duration,
         }
     }
