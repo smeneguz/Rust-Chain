@@ -1,6 +1,11 @@
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    error::Error,
+    path::Path,
+};
 
-use log::{debug, info, warn};
+use block_store::BlockStore;
+use log::{debug, error, info, warn};
 use totals::Totals;
 use utxo_set::UtxoSet;
 
@@ -24,6 +29,7 @@ const MAX_PENDING_BLOCKS_PER_HASH: usize = 32;
 
 pub struct Blockchain {
     id: String,
+    store: Option<BlockStore>,
     mempool: Mempool,
     utxo_set: UtxoSet,
     blocks: Vec<Block>,
@@ -304,6 +310,12 @@ impl Blockchain {
         self.utxo_set.update_utxos_for_block(&block);
         self.cleanup_mempool();
 
+        if let Some(store) = &mut self.store {
+            if let Err(cause) = store.append(&block) {
+                error!("Unable to store block {}: {}", block.print_hash(), cause);
+            }
+        }
+
         self.block_by_hash.insert(block.hash, self.blocks.len());
         self.blocks.push(block);
 
@@ -398,6 +410,22 @@ impl Blockchain {
             self.add_block(block);
             self.pending_blocks.remove(&current_block_hash);
         }
+    }
+
+    pub fn restore_from(&mut self, path: &Path) -> Result<(), Box<dyn Error>> {
+        let mut store = BlockStore::open(path)?;
+
+        for block in store.read_blocks()? {
+            let index = block.index;
+
+            if !self.add_block(block) {
+                return Err(format!("Stored block {} is not valid", index).into());
+            }
+        }
+
+        self.store = Some(store);
+
+        Ok(())
     }
 
     pub fn pending_blocks_count(&self) -> usize {
@@ -500,6 +528,7 @@ impl Blockchain {
 
         Blockchain {
             id: String::from(id),
+            store: None,
             mempool: Mempool::new(),
             utxo_set: UtxoSet::new(),
             blocks: vec![],

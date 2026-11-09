@@ -2,6 +2,7 @@ use std::{env::temp_dir, fs, path::PathBuf};
 
 use crate::{
     block::{block_metadata::BlockMetadata, Block},
+    blockchain::Blockchain,
     crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, KeyPair},
 };
 
@@ -55,6 +56,74 @@ fn an_empty_store_has_no_blocks() {
         .read_blocks()
         .unwrap()
         .is_empty());
+
+    fs::remove_file(path).unwrap();
+}
+
+fn create_chain(genesis: &Block, path: &PathBuf) -> Blockchain {
+    let mut chain = Blockchain::from_genesis("test", genesis.clone());
+
+    chain.restore_from(path).unwrap();
+
+    chain
+}
+
+#[test]
+fn restores_the_chain_after_a_restart() {
+    let author = ActiveCryptoBackend::generate_keypair();
+    let genesis = create_genesis(&author);
+    let path = temporary_path();
+
+    let mut chain = create_chain(&genesis, &path);
+    let first = create_block(1, &genesis, &author);
+    let second = create_block(2, &first, &author);
+    assert!(chain.add_block(first));
+    assert!(chain.add_block(second.clone()));
+    drop(chain);
+
+    let restored = create_chain(&genesis, &path);
+
+    assert_eq!(restored.current_index(), 2);
+    assert_eq!(restored.get_current_block().hash, second.hash);
+
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn does_not_store_the_restored_blocks_twice() {
+    let author = ActiveCryptoBackend::generate_keypair();
+    let genesis = create_genesis(&author);
+    let path = temporary_path();
+
+    let mut chain = create_chain(&genesis, &path);
+    assert!(chain.add_block(create_block(1, &genesis, &author)));
+    drop(chain);
+
+    drop(create_chain(&genesis, &path));
+
+    assert_eq!(fs::read_to_string(&path).unwrap().lines().count(), 1);
+
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn refuses_a_file_with_an_altered_block() {
+    let author = ActiveCryptoBackend::generate_keypair();
+    let genesis = create_genesis(&author);
+    let path = temporary_path();
+
+    let mut chain = create_chain(&genesis, &path);
+    assert!(chain.add_block(create_block(1, &genesis, &author)));
+    drop(chain);
+
+    let altered = fs::read_to_string(&path)
+        .unwrap()
+        .replace("\"index\":1", "\"index\":2");
+    fs::write(&path, altered).unwrap();
+
+    let mut chain = Blockchain::from_genesis("test", genesis);
+
+    assert!(chain.restore_from(&path).is_err());
 
     fs::remove_file(path).unwrap();
 }

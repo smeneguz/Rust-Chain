@@ -90,6 +90,12 @@
 - **Why / evidence:** blocks are the only state that cannot be rebuilt: balances derive from them, and the mempool is transient. One line per block allows appending without rewriting the file. `sync_data` forces the write to disk before the block is considered stored.
 - **Outcome:** a test reads back two blocks from a reopened file.
 
+### Chain restored at startup
+
+- **What:** `Blockchain::restore_from` applies the stored blocks and then starts appending new ones. `rustchain run` calls it after creating the chain from the genesis block.
+- **Why / evidence:** a restarted node used to lose its whole chain. Replaying through `add_block` rebuilds the unspent outputs without storing them separately, so they can never disagree with the blocks.
+- **Outcome:** tests restart a chain from its file, check that blocks are not stored twice, and refuse an altered file.
+
 ## Network
 
 ### Network draft removed

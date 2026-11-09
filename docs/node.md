@@ -14,6 +14,10 @@ The `chaincore` library holds the blockchain logic. The `rustchain` binary handl
 
 The genesis file must be identical on every node. `Genesis::block` builds the first block from it with `Block::genesis`, which takes a fixed timestamp instead of the clock and collects every allocation in one coinbase transaction, so that every node computes the same hash. `genesis_identity` is a key pair dedicated to the genesis block and published in the file; it grants no rights over later blocks.
 
+## Persistence
+
+The node appends every block added to the chain to `chain.jsonl`, in its configuration directory, one JSON line per block. At startup it applies those blocks with `Blockchain::add_block` on top of the genesis block, so they go through the same checks as any other block, and it refuses to start if one of them is rejected. Balances are rebuilt from the blocks, and the mempool is not stored.
+
 ## Running a node
 
 `rustchain run <directory>` reads `config.json` and `genesis.json` from the directory, builds the chain from the genesis block and starts the engine named in the genesis file. Set `RUST_LOG=info` to see the blocks being added.

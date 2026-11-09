@@ -40,6 +40,11 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         genesis.block()?,
     )));
 
+    blockchain
+        .lock()
+        .unwrap()
+        .restore_from(&directory.join("chain.jsonl"))?;
+
     let mut consensus = Consensus::new();
 
     match genesis.consensus {
