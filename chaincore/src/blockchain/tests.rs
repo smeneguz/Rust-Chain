@@ -256,3 +256,45 @@ fn balance_counts_only_the_unspent_outputs_of_the_owner() {
     assert_eq!(chain.get_balance(&owner.public_key), 70);
     assert_eq!(chain.get_balance(&other.public_key), 30);
 }
+
+#[test]
+fn transfer_returns_the_change_to_the_sender() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let chain = create_funded_chain(&sender);
+
+    let tx = chain
+        .create_transfer(&sender, &recipient.public_key, 30, 5)
+        .unwrap();
+
+    assert_eq!(tx.outputs.len(), 2);
+    assert_eq!(tx.outputs[0].recipient, recipient.public_key);
+    assert_eq!(tx.outputs[0].amount, 30);
+    assert_eq!(tx.outputs[1].recipient, sender.public_key);
+    assert_eq!(tx.outputs[1].amount, 65);
+    assert_eq!(chain.calculate_transaction_fees(&tx).unwrap(), 5);
+}
+
+#[test]
+fn transfer_has_no_change_when_the_outputs_are_spent_exactly() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let chain = create_funded_chain(&sender);
+
+    let tx = chain
+        .create_transfer(&sender, &recipient.public_key, 95, 5)
+        .unwrap();
+
+    assert_eq!(tx.outputs.len(), 1);
+}
+
+#[test]
+fn transfer_is_not_created_without_enough_funds() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let chain = create_funded_chain(&sender);
+
+    assert!(chain
+        .create_transfer(&sender, &recipient.public_key, 100, 1)
+        .is_none());
+}

@@ -6,10 +6,12 @@ use utxo_set::UtxoSet;
 
 use crate::{
     block::Block,
-    crypto::{Hash, PublicKey},
+    crypto::{Hash, KeyPair, PublicKey},
     errors::{BlockValidationError, TxValidationError},
     mempool::{mempool_entry::MempoolEntry, Mempool},
-    transaction::{transaction_output::TransactionOutput, Transaction},
+    transaction::{
+        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
+    },
 };
 
 pub mod totals;
@@ -94,6 +96,50 @@ impl Blockchain {
             .iter()
             .map(|(_, utxo)| utxo.output.amount)
             .sum()
+    }
+
+    pub fn create_transfer(
+        &self,
+        sender: &KeyPair,
+        recipient: &PublicKey,
+        amount: u64,
+        fee: u64,
+    ) -> Option<Transaction> {
+        let required = amount.checked_add(fee)?;
+        let mut inputs = Vec::new();
+        let mut total = 0;
+
+        for (utxo_ref, utxo) in self.utxo_set.unspent_for(&sender.public_key) {
+            if total >= required {
+                break;
+            }
+
+            inputs.push(TransactionInput::new(
+                utxo_ref.transaction_hash,
+                utxo_ref.output_index,
+                &sender.public_key,
+                &sender.private_key,
+            ));
+            total += utxo.output.amount;
+        }
+
+        if required == 0 || total < required {
+            return None;
+        }
+
+        let mut outputs = vec![TransactionOutput {
+            recipient: recipient.clone(),
+            amount,
+        }];
+
+        if total > required {
+            outputs.push(TransactionOutput {
+                recipient: sender.public_key.clone(),
+                amount: total - required,
+            });
+        }
+
+        Some(Transaction::new(inputs, outputs))
     }
 
     pub fn get_transaction_totals(&self, tx: &Transaction) -> Result<Totals, TxValidationError> {

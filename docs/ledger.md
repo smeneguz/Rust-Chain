@@ -58,6 +58,12 @@
 - **Why / evidence:** the UTXO model stores no balances, so a balance is the sum of the unspent outputs of a key. Sending funds needs the same list.
 - **Outcome:** a test checks the balances before and after a block that spends an output.
 
+### Transfers
+
+- **What:** added `Blockchain::create_transfer`, which selects unspent outputs of the sender, signs them and adds a change output.
+- **Why / evidence:** an output is spent whole, so the excess has to go back to the sender. The fee is whatever the outputs leave uncovered.
+- **Outcome:** tests cover a transfer with change, one without, and a sender without enough funds.
+
 ## Network
 
 ### Network draft removed
