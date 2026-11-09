@@ -16,6 +16,7 @@ use crate::{
         Hash, KeyPair, PublicKey,
     },
     mempool::mempool_entry::MempoolEntry,
+    transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
 use super::consensus_algorithm::ConsensusAlgorithm;
@@ -43,7 +44,20 @@ impl ConsensusAlgorithm for ProofOfAuthority {
             return Err(ProofOfAuthorityError::MissingSigner);
         };
 
-        let transactions = mempool_entries.into_iter().map(|entry| entry.tx).collect();
+        let fees: u64 = mempool_entries.iter().map(|entry| entry.fee).sum();
+        let mut transactions = Vec::new();
+
+        if fees > 0 {
+            transactions.push(Transaction::new(
+                vec![],
+                vec![TransactionOutput {
+                    recipient: signer.public_key.clone(),
+                    amount: fees,
+                }],
+            ));
+        }
+
+        transactions.extend(mempool_entries.into_iter().map(|entry| entry.tx));
 
         Ok(Block::new(
             index,

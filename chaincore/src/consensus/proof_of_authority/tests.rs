@@ -12,6 +12,7 @@ use crate::{
         backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, crypto_hasher::CryptoHash,
         Hash, KeyPair,
     },
+    transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
 use super::ProofOfAuthority;
@@ -246,4 +247,59 @@ fn validators_take_turns_on_the_same_chain() {
 
         assert_eq!(Some(&block.author), rules.expected_signer(index));
     }
+}
+
+fn create_funded_chain(owner: &KeyPair) -> Blockchain {
+    Blockchain::from_genesis(
+        "test",
+        Block::new(
+            0,
+            Hash::zero(),
+            vec![Transaction::new(
+                vec![],
+                vec![TransactionOutput {
+                    amount: 100,
+                    recipient: owner.public_key.clone(),
+                }],
+            )],
+            BlockMetadata::PoA,
+            &owner.public_key,
+            &owner.private_key,
+        ),
+    )
+}
+
+#[test]
+fn pays_the_fees_of_the_block_to_the_validator() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let validator = ActiveCryptoBackend::generate_keypair();
+    let poa = create_validator(&[&validator], &validator, Duration::ZERO);
+    let mut chain = create_funded_chain(&sender);
+
+    let transfer = chain
+        .create_transfer(&sender, &recipient.public_key, 30, 5)
+        .unwrap();
+    assert!(chain.add_transaction(transfer));
+
+    poa.produce_block(&mut chain);
+
+    assert!(chain
+        .get_current_block()
+        .get_coinbase_transaction()
+        .is_some());
+    assert_eq!(chain.get_balance(&validator.public_key), 5);
+    assert_eq!(chain.get_balance(&recipient.public_key), 30);
+    assert_eq!(chain.get_balance(&sender.public_key), 65);
+    assert_eq!(chain.get_mempool_length(), 0);
+}
+
+#[test]
+fn creates_no_coinbase_for_a_block_without_fees() {
+    let validator = ActiveCryptoBackend::generate_keypair();
+    let poa = create_validator(&[&validator], &validator, Duration::ZERO);
+
+    let block = poa.create_block(1, Hash::zero(), vec![]).unwrap();
+
+    assert!(block.transactions.is_empty());
 }

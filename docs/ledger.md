@@ -157,3 +157,9 @@
 - **What:** implemented `ConsensusAlgorithm` for `ProofOfAuthority`, with a local signer, `block_time` and the `BlockMetadata::PoA` variant.
 - **Why / evidence:** the timer is anchored to the previous block so all validators measure from the same instant. Empty blocks keep the chain advancing and the rotation observable.
 - **Outcome:** a test runs two validators on one shared chain and checks that every block comes from the expected author.
+
+### Fee-only rewards in Proof of Authority
+
+- **What:** `ProofOfAuthority::create_block` adds a coinbase transaction paying the sum of the fees to the signer.
+- **Why / evidence:** a validator has no mining cost to recover, so minting new funds is not needed and the supply stays as defined by the genesis block. Blocks without fees carry no coinbase, to avoid outputs of amount zero.
+- **Outcome:** a test checks the balances of sender, recipient and validator after a produced block.

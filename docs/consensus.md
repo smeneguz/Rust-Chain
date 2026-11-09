@@ -31,3 +31,5 @@ The validator expected at a given height is `signers[block_index % signers.len()
 A validator builds blocks with its local key and `BlockMetadata::PoA`. `verify_block` checks that the author is an authorized validator and that the signature matches.
 
 A validator produces when three conditions hold: it has a local signing key, it is the expected validator for the next height, and at least `block_time` has passed since the timestamp of the last block. `wait` polls ten times per `block_time`. Blocks are produced even when the mempool is empty.
+
+The validator is paid with the fees of the transactions in its block, collected in a coinbase transaction placed first. A block whose transactions pay no fee has no coinbase. The engine mints nothing beyond the fees, so the amount in circulation is the one allocated by the genesis block.
