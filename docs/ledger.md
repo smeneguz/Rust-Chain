@@ -383,3 +383,9 @@
 - **What:** a node without a partner moves up unchanged, and leaves and inner nodes use different hash prefixes.
 - **Why / evidence:** pairing the last node with itself, as Bitcoin does (CVE-2012-2459), gave the same root to `[a, b, c]` and `[a, b, c, c]`. Without prefixes the root of two leaves equalled the root of a list holding that hash as its only leaf. Tests reproduced both before the change.
 - **Outcome:** both lists now have different roots.
+
+### Merkle root in the block hash
+
+- **What:** `Block::create_hash` takes the root of the transactions, and `Candidate` computes it once.
+- **Why / evidence:** the hash used to go through every transaction, once per mining attempt. This changes the hash of every block, so existing chains and `chain.jsonl` files stop being valid, which makes it an incompatible change of the rules.
+- **Outcome:** a test checks that the block hash depends on the transactions.

@@ -147,3 +147,36 @@ fn each_difficulty_bit_doubles_the_work() {
     assert_eq!(work(200), u128::MAX);
     assert_eq!(BlockMetadata::PoA.work(), 0);
 }
+
+#[test]
+fn the_block_hash_changes_with_the_transactions() {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+    let output = TransactionOutput {
+        recipient: key_pair.public_key.clone(),
+        amount: 5,
+    };
+
+    let first = Transaction::coinbase(1, vec![output.clone()]);
+    let second = Transaction::coinbase(2, vec![output]);
+
+    assert_ne!(
+        Block::compute_transactions_root(&[first.clone()]),
+        Block::compute_transactions_root(&[second.clone()])
+    );
+
+    let mut block = Block::with_timestamp(
+        1,
+        Hash::zero(),
+        vec![first],
+        0,
+        BlockMetadata::None,
+        &key_pair.public_key,
+        &key_pair.private_key,
+    );
+
+    assert!(block.is_valid());
+
+    block.transactions = vec![second];
+
+    assert!(!block.is_valid());
+}

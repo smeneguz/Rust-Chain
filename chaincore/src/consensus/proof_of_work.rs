@@ -66,6 +66,7 @@ struct Candidate {
     index: u32,
     previous_block_hash: Hash,
     transactions: Vec<Transaction>,
+    transactions_root: Hash,
     timestamp: u128,
     difficulty: u32,
     nonce: u64,
@@ -84,7 +85,7 @@ impl Candidate {
             let hash = Block::create_hash(
                 self.index,
                 self.previous_block_hash,
-                &self.transactions,
+                self.transactions_root,
                 self.timestamp,
                 author,
                 &self.metadata(),
@@ -183,6 +184,7 @@ impl ProofOfWork {
         Candidate {
             index,
             previous_block_hash,
+            transactions_root: Block::compute_transactions_root(&transactions),
             transactions,
             timestamp: now_ms(),
             difficulty: self.difficulty,

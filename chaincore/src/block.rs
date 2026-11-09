@@ -4,6 +4,7 @@ use std::{
 };
 
 use block_metadata::BlockMetadata;
+use merkle::merkle_root;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -42,10 +43,16 @@ pub struct Block {
 }
 
 impl Block {
+    pub fn compute_transactions_root(transactions: &[Transaction]) -> Hash {
+        let hashes: Vec<Hash> = transactions.iter().map(|tx| tx.hash).collect();
+
+        merkle_root(&hashes)
+    }
+
     pub(crate) fn create_hash(
         index: u32,
         previous_block_hash: Hash,
-        transactions: &[Transaction],
+        transactions_root: Hash,
         timestamp: u128,
         author: &PublicKey,
         metadata: &BlockMetadata,
@@ -57,10 +64,7 @@ impl Block {
         hasher.update(&timestamp.to_le_bytes());
         hasher.update(&author.to_bytes());
         hasher.update(&metadata.hash().as_bytes());
-
-        for tx in transactions {
-            hasher.update(&tx.hash.as_bytes());
-        }
+        hasher.update(&transactions_root.as_bytes());
 
         hasher.finalize()
     }
@@ -69,7 +73,7 @@ impl Block {
         Self::create_hash(
             self.index,
             self.previous_block_hash,
-            &self.transactions,
+            Self::compute_transactions_root(&self.transactions),
             self.timestamp,
             &self.author,
             &self.metadata,
@@ -235,7 +239,7 @@ impl Block {
         let hash = Self::create_hash(
             index,
             previous_block_hash,
-            &transactions,
+            Self::compute_transactions_root(&transactions),
             timestamp,
             &author,
             &metadata,
