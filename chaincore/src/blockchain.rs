@@ -8,6 +8,7 @@ use crate::{
     block::Block,
     crypto::Hash,
     errors::{BlockValidationError, TxValidationError},
+    mempool::{mempool_entry::MempoolEntry, Mempool},
     transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
@@ -20,6 +21,7 @@ const MAX_PENDING_BLOCKS_PER_HASH: usize = 32;
 
 pub struct Blockchain {
     id: String,
+    mempool: Mempool,
     utxo_set: UtxoSet,
     blocks: Vec<Block>,
     block_by_hash: HashMap<Hash, usize>,
@@ -243,7 +245,9 @@ impl Blockchain {
             return false;
         }
 
+        self.mempool.remove_transactions_for_block(&block);
         self.utxo_set.update_utxos_for_block(&block);
+        self.cleanup_mempool();
 
         self.block_by_hash.insert(block.hash, self.blocks.len());
         self.blocks.push(block);
@@ -360,11 +364,76 @@ impl Blockchain {
         self.blocks.iter().map(|b| b.index).max().unwrap_or(0)
     }
 
+    pub fn get_mempool(&self) -> &Mempool {
+        &self.mempool
+    }
+
+    pub fn get_mempool_length(&self) -> usize {
+        self.mempool.current_size()
+    }
+
+    pub fn cleanup_mempool(&mut self) {
+        for entry in &self.mempool.get_pending_entries() {
+            if !self.check_transaction(&entry.tx) {
+                self.mempool.remove_entry(entry);
+            }
+        }
+    }
+
+    pub fn check_transaction(&self, tx: &Transaction) -> bool {
+        let tx_hash = tx.print_hash();
+
+        for input in &tx.inputs {
+            if !self.utxo_set.is_input_valid(input) {
+                warn!(
+                    "Transaction {} discarded because an input has missing UTXO: {:?}",
+                    tx_hash, input
+                );
+                return false;
+            }
+
+            if self.utxo_set.is_input_spent(input) {
+                warn!(
+                    "Transaction {} discarded because it contains an already spent input: {:?}",
+                    tx_hash, input
+                );
+                return false;
+            }
+        }
+
+        true
+    }
+
+    pub fn add_transaction(&mut self, tx: Transaction) -> bool {
+        let totals = match self.get_transaction_totals(&tx) {
+            Ok(totals) => totals,
+            Err(error) => {
+                debug!("Invalid transaction received: {:?}", error);
+                return false;
+            }
+        };
+
+        let tx_hash = tx.print_hash();
+        debug!("Received transaction {}", tx_hash);
+
+        if !self.check_transaction(&tx) {
+            return false;
+        }
+
+        self.mempool
+            .add_entry(MempoolEntry::new(tx, totals.calculate_fee()));
+
+        debug!("Transaction {} added to mempool", tx_hash);
+
+        true
+    }
+
     pub fn new(id: &str) -> Self {
         info!("Creating new blockchain...");
 
         Blockchain {
             id: String::from(id),
+            mempool: Mempool::new(),
             utxo_set: UtxoSet::new(),
             blocks: vec![],
             block_by_hash: HashMap::new(),
