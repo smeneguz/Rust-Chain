@@ -3,13 +3,13 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use block_header::BlockHeader;
 use block_metadata::BlockMetadata;
 use merkle::merkle_root;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     blockchain::utxo_ref::UtxoRef,
-    consensus::proof_of_work::leading_zero_bits,
     crypto::{
         backends::ActiveCryptoBackend,
         crypto_backend::{CryptoBackend, CryptoKey},
@@ -21,6 +21,7 @@ use crate::{
     transaction::Transaction,
 };
 
+pub mod block_header;
 pub mod block_metadata;
 pub mod merkle;
 
@@ -162,11 +163,19 @@ impl Block {
     }
 
     pub fn has_required_work(&self) -> bool {
-        match self.metadata {
-            BlockMetadata::PoW { difficulty, .. } => {
-                leading_zero_bits(self.hash.as_bytes()) >= difficulty
-            }
-            BlockMetadata::None | BlockMetadata::PoA => true,
+        self.metadata.is_met_by(&self.hash)
+    }
+
+    pub fn header(&self) -> BlockHeader {
+        BlockHeader {
+            index: self.index,
+            hash: self.hash,
+            previous_block_hash: self.previous_block_hash,
+            transactions_root: Self::compute_transactions_root(&self.transactions),
+            timestamp: self.timestamp,
+            author: self.author.clone(),
+            signature: self.signature.clone(),
+            metadata: self.metadata.clone(),
         }
     }
 

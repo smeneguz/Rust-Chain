@@ -10,7 +10,7 @@ use totals::Totals;
 use utxo_set::UtxoSet;
 
 use crate::{
-    block::Block,
+    block::{block_header::BlockHeader, Block},
     crypto::{Hash, KeyPair, PublicKey},
     errors::{BlockValidationError, TxValidationError},
     mempool::{mempool_entry::MempoolEntry, Mempool},
@@ -327,6 +327,10 @@ impl Blockchain {
             .take(limit)
             .cloned()
             .collect()
+    }
+
+    pub fn get_headers(&self) -> Vec<BlockHeader> {
+        self.blocks.iter().map(Block::header).collect()
     }
 
     pub fn has_block(&self, hash: &Hash) -> bool {

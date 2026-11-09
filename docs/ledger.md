@@ -395,3 +395,9 @@
 - **What:** added `merkle_proof` and `verify_merkle_proof`.
 - **Why / evidence:** this is the only capability the tree adds over hashing the list: with 256 transactions a proof holds 8 hashes instead of 256.
 - **Outcome:** a test verifies every leaf of every list size from 1 to 33, covering the nodes that move up unchanged.
+
+### Block headers
+
+- **What:** added `BlockHeader`, `Block::header` and `Blockchain::get_headers`.
+- **Why / evidence:** a client that does not download transactions needs something of fixed size to check, and the root in the header is what proofs are verified against.
+- **Outcome:** tests check a valid header, an altered root and a wrong author.

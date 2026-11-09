@@ -180,3 +180,42 @@ fn the_block_hash_changes_with_the_transactions() {
 
     assert!(!block.is_valid());
 }
+
+fn signed_block(key_pair: &crate::crypto::KeyPair) -> Block {
+    Block::new(
+        1,
+        Hash::zero(),
+        vec![],
+        BlockMetadata::None,
+        &key_pair.public_key,
+        &key_pair.private_key,
+    )
+}
+
+#[test]
+fn the_header_of_a_block_is_valid() {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+
+    assert!(signed_block(&key_pair).header().is_valid());
+}
+
+#[test]
+fn a_header_with_an_altered_root_is_not_valid() {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+    let mut header = signed_block(&key_pair).header();
+
+    header.transactions_root = header.hash;
+
+    assert!(!header.is_valid());
+}
+
+#[test]
+fn a_header_signed_by_another_key_is_not_valid() {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let mut header = signed_block(&key_pair).header();
+
+    header.author = other.public_key;
+
+    assert!(!header.is_valid());
+}
