@@ -1,4 +1,8 @@
+use std::time::Duration;
+
 use crate::{
+    block::{block_metadata::BlockMetadata, Block},
+    blockchain::Blockchain,
     consensus::consensus_algorithm::ConsensusAlgorithm,
     crypto::{
         backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, crypto_hasher::CryptoHash,
@@ -31,6 +35,45 @@ fn create_entry(output_index: u32, fee: u64) -> MempoolEntry {
     MempoolEntry::new(tx, fee)
 }
 
+fn create_funded_chain() -> (Blockchain, Transaction) {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+
+    let funding = Transaction::new(
+        vec![],
+        vec![TransactionOutput {
+            amount: 100,
+            recipient: key_pair.public_key.clone(),
+        }],
+    );
+
+    let spend = Transaction::new(
+        vec![TransactionInput::new(
+            funding.hash,
+            0,
+            &key_pair.public_key,
+            &key_pair.private_key,
+        )],
+        vec![TransactionOutput {
+            amount: 90,
+            recipient: key_pair.public_key.clone(),
+        }],
+    );
+
+    let chain = Blockchain::from_genesis(
+        "test",
+        Block::new(
+            0,
+            Hash::zero(),
+            vec![funding],
+            BlockMetadata::None,
+            &key_pair.public_key,
+            &key_pair.private_key,
+        ),
+    );
+
+    (chain, spend)
+}
+
 #[test]
 fn selects_entries_by_descending_fee() {
     let mut mempool = Mempool::new();
@@ -38,7 +81,7 @@ fn selects_entries_by_descending_fee() {
     mempool.add_entry(create_entry(1, 3));
     mempool.add_entry(create_entry(2, 2));
 
-    let consensus = DummyConsensus::new();
+    let consensus = DummyConsensus::new(Duration::ZERO);
     let fees: Vec<u64> = consensus
         .select_mempool_entries_for_block(&mempool)
         .iter()
@@ -53,7 +96,7 @@ fn creates_a_block_with_the_selected_transactions() {
     let entry = create_entry(0, 1);
     let tx_hash = entry.tx.hash;
 
-    let consensus = DummyConsensus::new();
+    let consensus = DummyConsensus::new(Duration::ZERO);
     let block = consensus
         .create_block(1, Hash::zero(), vec![entry])
         .ok()
@@ -67,11 +110,20 @@ fn creates_a_block_with_the_selected_transactions() {
 
 #[test]
 fn verifies_a_block_it_created() {
-    let consensus = DummyConsensus::new();
+    let consensus = DummyConsensus::new(Duration::ZERO);
     let block = consensus
         .create_block(1, Hash::zero(), vec![])
         .ok()
         .unwrap();
 
     assert!(consensus.verify_block(&block));
+}
+
+#[test]
+fn produces_only_on_an_initialized_chain() {
+    let consensus = DummyConsensus::new(Duration::ZERO);
+    let (chain, _) = create_funded_chain();
+
+    assert!(!consensus.should_produce_block(&Blockchain::new("test")));
+    assert!(consensus.should_produce_block(&chain));
 }

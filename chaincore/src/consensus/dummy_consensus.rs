@@ -1,5 +1,8 @@
+use std::{thread::sleep, time::Duration};
+
 use crate::{
     block::{block_metadata::BlockMetadata, Block},
+    blockchain::Blockchain,
     crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, Hash, KeyPair},
     mempool::mempool_entry::MempoolEntry,
 };
@@ -11,12 +14,14 @@ impl ConsensusAlgorithmError for DummyConsensusError {}
 
 pub struct DummyConsensus {
     author: KeyPair,
+    step_duration: Duration,
 }
 
 impl DummyConsensus {
-    pub fn new() -> Self {
+    pub fn new(step_duration: Duration) -> Self {
         Self {
             author: ActiveCryptoBackend::generate_keypair(),
+            step_duration,
         }
     }
 }
@@ -44,6 +49,14 @@ impl ConsensusAlgorithm for DummyConsensus {
 
     fn verify_block(&self, block: &Block) -> bool {
         block.is_valid()
+    }
+
+    fn should_produce_block(&self, blockchain: &Blockchain) -> bool {
+        blockchain.is_initialized()
+    }
+
+    fn wait(&mut self) {
+        sleep(self.step_duration);
     }
 }
 

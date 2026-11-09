@@ -47,3 +47,9 @@
 - **What:** added `verify_block` to the trait. `DummyConsensus` delegates to `Block::is_valid`.
 - **Why / evidence:** each engine defines the rules a block must respect, and the dummy engine has none of its own.
 - **Outcome:** blocks built by the engine pass its verification.
+
+### Production decision and wait
+
+- **What:** added `should_produce_block` and `wait` to the trait. `DummyConsensus` produces at every check once the chain is initialized, and `wait` sleeps for a configured duration.
+- **Why / evidence:** the decision to produce is what most distinguishes one algorithm from another. A timer keeps the dummy engine producing at a regular pace instead of reacting to the mempool.
+- **Outcome:** the trait now covers every operation an engine must define.
