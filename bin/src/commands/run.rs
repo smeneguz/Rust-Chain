@@ -8,12 +8,12 @@ use std::{
 
 use chaincore::{
     blockchain::Blockchain,
-    consensus::{dummy_consensus::DummyConsensus, Consensus},
+    consensus::{dummy_consensus::DummyConsensus, proof_of_authority::ProofOfAuthority, Consensus},
 };
 use clap::Parser;
 
 use crate::config::{
-    config::Config,
+    config::{parse_public_key, Config},
     genesis::{ConsensusSettings, Genesis},
 };
 
@@ -44,6 +44,20 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
             DummyConsensus::new(key_pair, Duration::from_millis(wait)),
             blockchain,
         ),
+        ConsensusSettings::Poa {
+            block_time,
+            validators,
+        } => {
+            let mut poa = ProofOfAuthority::new(Duration::from_millis(block_time));
+
+            for validator in &validators {
+                poa.add_signer(&parse_public_key(validator)?);
+            }
+
+            poa.set_signer(&key_pair);
+
+            consensus.start_consensus(poa, blockchain);
+        }
     }
 
     loop {

@@ -17,3 +17,5 @@ The genesis file must be identical on every node. `Genesis::block` builds the fi
 ## Running a node
 
 `rustchain run <directory>` reads `config.json` and `genesis.json` from the directory, builds the chain from the genesis block and starts the engine named in the genesis file. Set `RUST_LOG=info` to see the blocks being added.
+
+The Proof of Authority engine is selected with `"engine": "poa"`. Its configuration holds `block_time`, in milliseconds, and the hex encoded public keys of the `validators`. A node whose identity is not listed runs without producing blocks.

@@ -11,7 +11,13 @@ use super::config::{parse_public_key, NodeIdentity};
 #[derive(Deserialize)]
 #[serde(tag = "engine", content = "config", rename_all = "lowercase")]
 pub enum ConsensusSettings {
-    Dummy { wait: u64 },
+    Dummy {
+        wait: u64,
+    },
+    Poa {
+        block_time: u64,
+        validators: Vec<String>,
+    },
 }
 
 #[derive(Deserialize)]

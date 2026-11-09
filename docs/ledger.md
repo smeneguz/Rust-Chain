@@ -46,6 +46,12 @@
 - **Why / evidence:** a node needs a single entry point that joins identity, genesis and consensus.
 - **Outcome:** a node starts from a configuration directory and produces blocks.
 
+### Validators in the genesis file
+
+- **What:** the genesis file can select Proof of Authority and list its validators, and `run` starts that engine.
+- **Why / evidence:** every node must know the same validators before the chain starts.
+- **Outcome:** a node listed as a validator produces blocks from its configuration directory.
+
 ## Network
 
 ### Network draft removed

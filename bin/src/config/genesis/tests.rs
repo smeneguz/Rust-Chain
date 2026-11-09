@@ -43,3 +43,30 @@ fn collects_the_allocations_in_a_single_transaction() {
     assert_eq!(block.transactions.len(), 1);
     assert_eq!(block.transactions[0].outputs.len(), genesis.coinbase.len());
 }
+
+#[test]
+fn reads_the_proof_of_authority_validators() {
+    let genesis: Genesis = serde_json::from_str(
+        r#"{
+            "consensus": {
+                "engine": "poa",
+                "config": { "block_time": 1000, "validators": ["aa", "bb"] }
+            },
+            "timestamp": 0,
+            "genesis_identity": { "public": "", "private": "" },
+            "coinbase": []
+        }"#,
+    )
+    .unwrap();
+
+    let ConsensusSettings::Poa {
+        block_time,
+        validators,
+    } = genesis.consensus
+    else {
+        panic!("Expected the proof of authority engine");
+    };
+
+    assert_eq!(block_time, 1000);
+    assert_eq!(validators, vec!["aa", "bb"]);
+}
