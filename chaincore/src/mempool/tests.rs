@@ -42,7 +42,7 @@ fn add_tx_to_mempool() {
     );
 
     let mut mempool = Mempool::new();
-    let fee = tx0.get_output_total() - tx1.get_output_total();
+    let fee = tx0.get_output_total().unwrap() - tx1.get_output_total().unwrap();
     let entry = MempoolEntry::new(tx1, fee);
 
     mempool.add_entry(entry);

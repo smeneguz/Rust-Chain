@@ -166,7 +166,7 @@ impl Blockchain {
     pub fn get_transaction_totals(&self, tx: &Transaction) -> Result<Totals, TxValidationError> {
         let tx_input_outputs = self.get_outputs_for_transaction_inputs(tx)?;
 
-        Ok(Totals::for_transaction(tx, tx_input_outputs))
+        Totals::for_transaction(tx, tx_input_outputs).ok_or(TxValidationError::AmountOverflow)
     }
 
     pub fn get_block_transaction_totals(&self, block: &Block) -> Result<Totals, TxValidationError> {

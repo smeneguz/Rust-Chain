@@ -436,3 +436,18 @@ fn rejects_a_transaction_spending_more_than_its_inputs() {
 
     assert!(!chain.add_transaction(overspend));
 }
+
+#[test]
+fn rejects_a_transaction_whose_outputs_overflow() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let overflow = spend_genesis(
+        &chain,
+        &owner,
+        &owner,
+        vec![pay(&owner, u64::MAX), pay(&owner, 2)],
+    );
+
+    assert!(!chain.add_transaction(overflow));
+}

@@ -7,3 +7,5 @@ A node treats everything it receives as untrusted, because it can come from any 
 Every input must spend an existing, unspent output. The public key in the input must be the recipient of that output, and the signature must match that key. The same check applies to the transactions of a received block.
 
 The outputs of a transaction cannot exceed its inputs, and the mempool applies this rule on arrival, so that a block built from the mempool cannot be refused for it.
+
+Input and output totals use checked additions. A total that does not fit in a `u64` makes the transaction invalid.

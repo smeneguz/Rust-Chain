@@ -251,3 +251,9 @@
 - **What:** `Blockchain::add_transaction` rejects a transaction whose outputs exceed its inputs.
 - **Why / evidence:** the check existed only for blocks. The transaction entered the mempool with fee zero, every block that included it was refused, and it stayed there, halting the chain.
 - **Outcome:** the transaction no longer reaches the mempool.
+
+### Overflow in transaction totals
+
+- **What:** `Transaction::get_output_total` and `Totals::for_transaction` use checked additions and report an overflow as an error.
+- **Why / evidence:** two large outputs wrapped around to a small total in release builds, creating funds from nothing, and panicked in debug builds, stopping the receiving node.
+- **Outcome:** the transaction is rejected in both build profiles.

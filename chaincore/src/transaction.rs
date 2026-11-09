@@ -50,13 +50,10 @@ impl Transaction {
         return self.has_no_duplicate_inputs();
     }
 
-    pub fn get_output_total(&self) -> u64 {
-        let mut total: u64 = 0;
-        for output in &self.outputs {
-            total += output.amount;
-        }
-
-        total
+    pub fn get_output_total(&self) -> Option<u64> {
+        self.outputs
+            .iter()
+            .try_fold(0u64, |total, output| total.checked_add(output.amount))
     }
 
     fn create_hash(

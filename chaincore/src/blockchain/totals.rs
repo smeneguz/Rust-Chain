@@ -19,14 +19,18 @@ impl Totals {
         return self.input >= self.output;
     }
 
-    pub fn for_transaction(tx: &Transaction, previous_outputs: Vec<&TransactionOutput>) -> Self {
-        let input_total: u64 = previous_outputs.iter().map(|output| output.amount).sum();
-        let output_total = tx.get_output_total();
+    pub fn for_transaction(
+        tx: &Transaction,
+        previous_outputs: Vec<&TransactionOutput>,
+    ) -> Option<Self> {
+        let input = previous_outputs
+            .iter()
+            .try_fold(0u64, |total, output| total.checked_add(output.amount))?;
 
-        Totals {
-            input: input_total,
-            output: output_total,
-        }
+        Some(Totals {
+            input,
+            output: tx.get_output_total()?,
+        })
     }
 
     pub fn new() -> Self {
