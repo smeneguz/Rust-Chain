@@ -23,3 +23,5 @@ Each node publishes the blocks it has produced on the topic `rustchain-blocks`, 
 ## Synchronization
 
 A node asks a peer for the blocks it is missing through the request-response protocol `/rustchain/sync/1`, when the connection is established and when a gossiped block shows that it is behind. A response holds up to `MAX_BLOCKS_PER_BATCH` blocks, and a full response is followed by another request. The blocks of a response are added while holding the chain lock, so that the consensus thread does not produce on a partial state.
+
+A node with configured peers starts the consensus only after its first complete synchronization, or after `INITIAL_SYNC_TIMEOUT` if no peer answers. Each validator lists the other validators in `nodes`, because a node dials its peers only at startup. A validator that has lost its stored chain and cannot reach any peer starts from the genesis block, and can produce blocks that the others do not have.

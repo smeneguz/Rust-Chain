@@ -152,6 +152,12 @@
 - **Why / evidence:** gossip only carries blocks to the nodes connected at that moment, so a node that joins later has to ask for the past.
 - **Outcome:** a test connects a node with only the genesis block to a peer with three more blocks and finds them on the new node.
 
+### Production held back until the first synchronization
+
+- **What:** `start_network` returns a channel that signals the first complete synchronization, and `rustchain run` waits on it for up to `INITIAL_SYNC_TIMEOUT` before starting the consensus.
+- **Why / evidence:** a node without a stored chain begins at the genesis block, whose timestamp makes the block time already elapsed. Reproduced with two validators on real processes, restarting one after deleting its file: the validator holding the turn for height 1 produced a new block 1 before the synchronization answered, rejected the existing chain with an invalid parent and stayed at height 1, while the other stopped at height 8 waiting for its turn. With round robin turns there is one legitimate producer per height, so this was a startup defect and not a matter of choosing between chains.
+- **Outcome:** the restarted validator catches up and the chain continues. The timeout keeps validators started together from waiting for each other.
+
 ## Consensus
 
 ### Running flag set before the production thread starts

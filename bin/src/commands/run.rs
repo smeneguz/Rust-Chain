@@ -10,7 +10,7 @@ use std::{
 use chaincore::{
     blockchain::Blockchain,
     consensus::{dummy_consensus::DummyConsensus, proof_of_authority::ProofOfAuthority, Consensus},
-    network::{start_network, NetworkSettings},
+    network::{start_network, NetworkSettings, INITIAL_SYNC_TIMEOUT},
 };
 use clap::Parser;
 
@@ -46,7 +46,7 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         .unwrap()
         .restore_from(&directory.join("chain.jsonl"))?;
 
-    start_network(
+    let synchronized = start_network(
         NetworkSettings {
             listen_address: format!("/ip4/{}/tcp/{}", config.host, config.port),
             peers: config.nodes.clone(),
@@ -54,6 +54,10 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         Arc::clone(&blockchain),
         key_pair.public_key.clone(),
     );
+
+    if !config.nodes.is_empty() {
+        let _ = synchronized.recv_timeout(INITIAL_SYNC_TIMEOUT);
+    }
 
     let mut consensus = Consensus::new();
 

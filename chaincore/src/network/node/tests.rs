@@ -1,6 +1,9 @@
 use std::{
     net::TcpListener,
-    sync::{Arc, Mutex},
+    sync::{
+        mpsc::{self, Receiver},
+        Arc, Mutex,
+    },
     time::{Duration, Instant},
 };
 
@@ -49,14 +52,23 @@ fn start_node(
     peers: Vec<String>,
     chain: &Arc<Mutex<Blockchain>>,
     identity: &KeyPair,
-) {
+) -> Receiver<()> {
     let settings = NetworkSettings {
         listen_address: String::from(listen_address),
         peers,
     };
-    let network = Network::new(settings, Arc::clone(chain), identity.public_key.clone()).unwrap();
+    let (synchronized, receiver) = mpsc::channel();
+    let network = Network::new(
+        settings,
+        Arc::clone(chain),
+        identity.public_key.clone(),
+        synchronized,
+    )
+    .unwrap();
 
     tokio::spawn(network.run());
+
+    receiver
 }
 
 async fn wait_until(condition: impl Fn() -> bool) -> bool {
@@ -141,4 +153,23 @@ async fn synchronizes_the_chain_when_connecting_to_a_peer() {
     start_node(&free_address(), vec![address], &second, &other);
 
     assert!(wait_until(|| second.lock().unwrap().current_index() == 3).await);
+}
+
+#[tokio::test]
+async fn signals_the_synchronization_after_applying_the_blocks() {
+    let producer = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let first = create_chain(&producer);
+    let second = create_chain(&producer);
+    let address = free_address();
+
+    for _ in 0..3 {
+        add_block(&first, &producer);
+    }
+
+    start_node(&address, vec![], &first, &producer);
+    let synchronized = start_node(&free_address(), vec![address], &second, &other);
+
+    assert!(wait_until(|| synchronized.try_recv().is_ok()).await);
+    assert_eq!(second.lock().unwrap().current_index(), 3);
 }

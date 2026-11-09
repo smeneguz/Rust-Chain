@@ -1,7 +1,7 @@
 use std::{
     collections::HashSet,
     error::Error,
-    sync::{Arc, Mutex},
+    sync::{mpsc::Sender, Arc, Mutex},
     time::Duration,
 };
 
@@ -40,6 +40,7 @@ pub struct Network {
     blocks_topic: IdentTopic,
     known_transactions: HashSet<Hash>,
     last_announced_block: u32,
+    synchronized: Sender<()>,
 }
 
 impl Network {
@@ -47,6 +48,7 @@ impl Network {
         settings: NetworkSettings,
         blockchain: Arc<Mutex<Blockchain>>,
         identity: PublicKey,
+        synchronized: Sender<()>,
     ) -> Result<Self, Box<dyn Error>> {
         let mut swarm = create_swarm()?;
         let transactions_topic = IdentTopic::new(TRANSACTIONS_TOPIC);
@@ -73,6 +75,7 @@ impl Network {
             blocks_topic,
             known_transactions: HashSet::new(),
             last_announced_block,
+            synchronized,
         })
     }
 
@@ -168,6 +171,8 @@ impl Network {
 
         if has_more {
             self.request_sync(peer);
+        } else {
+            let _ = self.synchronized.send(());
         }
     }
 
