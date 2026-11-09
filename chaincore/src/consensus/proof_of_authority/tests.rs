@@ -303,3 +303,23 @@ fn creates_no_coinbase_for_a_block_without_fees() {
 
     assert!(block.transactions.is_empty());
 }
+
+#[test]
+fn pays_every_block_when_the_fees_are_the_same() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let validator = ActiveCryptoBackend::generate_keypair();
+    let poa = create_validator(&[&validator], &validator, Duration::ZERO);
+    let mut chain = create_funded_chain(&sender);
+
+    for _ in 0..2 {
+        let transfer = chain
+            .create_transfer(&sender, &recipient.public_key, 10, 5)
+            .unwrap();
+        assert!(chain.add_transaction(transfer));
+
+        poa.produce_block(&mut chain);
+    }
+
+    assert_eq!(chain.get_balance(&validator.public_key), 10);
+}

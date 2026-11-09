@@ -21,6 +21,7 @@ pub struct Transaction {
     pub hash: Hash,
     pub inputs: Vec<TransactionInput>,
     pub outputs: Vec<TransactionOutput>,
+    pub coinbase_block_index: Option<u32>,
 }
 
 impl Transaction {
@@ -55,7 +56,11 @@ impl Transaction {
         total
     }
 
-    fn create_hash(inputs: &Vec<TransactionInput>, outputs: &Vec<TransactionOutput>) -> Hash {
+    fn create_hash(
+        inputs: &Vec<TransactionInput>,
+        outputs: &Vec<TransactionOutput>,
+        coinbase_block_index: Option<u32>,
+    ) -> Hash {
         let mut hasher = ActiveCryptoHasher::new();
 
         for input in inputs {
@@ -70,6 +75,10 @@ impl Transaction {
             hasher.update(&output.recipient.to_bytes());
         }
 
+        if let Some(block_index) = coinbase_block_index {
+            hasher.update(&block_index.to_le_bytes());
+        }
+
         hasher.finalize().into()
     }
 
@@ -79,9 +88,21 @@ impl Transaction {
 
     pub fn new(inputs: Vec<TransactionInput>, outputs: Vec<TransactionOutput>) -> Self {
         Transaction {
-            hash: Self::create_hash(&inputs, &outputs),
+            hash: Self::create_hash(&inputs, &outputs, None),
             inputs: inputs,
             outputs: outputs,
+            coinbase_block_index: None,
+        }
+    }
+
+    pub fn coinbase(block_index: u32, outputs: Vec<TransactionOutput>) -> Self {
+        let inputs = vec![];
+
+        Transaction {
+            hash: Self::create_hash(&inputs, &outputs, Some(block_index)),
+            inputs,
+            outputs,
+            coinbase_block_index: Some(block_index),
         }
     }
 }

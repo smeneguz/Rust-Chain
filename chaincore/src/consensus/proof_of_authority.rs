@@ -48,8 +48,8 @@ impl ConsensusAlgorithm for ProofOfAuthority {
         let mut transactions = Vec::new();
 
         if fees > 0 {
-            transactions.push(Transaction::new(
-                vec![],
+            transactions.push(Transaction::coinbase(
+                index,
                 vec![TransactionOutput {
                     recipient: signer.public_key.clone(),
                     amount: fees,

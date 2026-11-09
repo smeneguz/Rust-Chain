@@ -54,3 +54,18 @@ fn spend_coinbase_transaction() {
     assert_eq!(tx1.outputs.len(), 2);
     assert_ne!(tx1.hash, tx0.hash);
 }
+
+#[test]
+fn coinbase_hash_depends_on_the_block_index() {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+    let output = TransactionOutput {
+        amount: 5,
+        recipient: key_pair.public_key,
+    };
+
+    let first = Transaction::coinbase(1, vec![output.clone()]);
+    let second = Transaction::coinbase(2, vec![output]);
+
+    assert!(first.is_coinbase_tx());
+    assert_ne!(first.hash, second.hash);
+}

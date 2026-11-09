@@ -163,3 +163,9 @@
 - **What:** `ProofOfAuthority::create_block` adds a coinbase transaction paying the sum of the fees to the signer.
 - **Why / evidence:** a validator has no mining cost to recover, so minting new funds is not needed and the supply stays as defined by the genesis block. Blocks without fees carry no coinbase, to avoid outputs of amount zero.
 - **Outcome:** a test checks the balances of sender, recipient and validator after a produced block.
+
+### Distinct coinbase transactions
+
+- **What:** added `Transaction::coinbase` and the `coinbase_block_index` field, included in the hash, and used them for the Proof of Authority reward.
+- **Why / evidence:** a coinbase has no inputs, so its hash depended only on its outputs. Two blocks by the same validator with the same total fee produced the same hash and the same UTXO reference, and `UtxoSet::add_utxo` dropped the second payment: on a running node the balance reached 935 instead of 940.
+- **Outcome:** a test pays one validator twice with the same fee and finds both payments. Lifted from the deliberate flaws kept for the course, together with an explanation in the slides. The block index in a coinbase is not validated against the block, like the other coinbase checks kept for the course.
