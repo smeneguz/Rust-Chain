@@ -1,5 +1,7 @@
 use std::sync::Once;
 
+pub mod crypto;
+
 static INIT: Once = Once::new();
 
 pub fn init_test_logger() {
