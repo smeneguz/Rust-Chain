@@ -363,3 +363,9 @@
 - **What:** `BlockStore::rewrite` writes the chain to a temporary file and renames it over the store.
 - **Why / evidence:** a reorganization replaces blocks in the middle of an append-only file. A rename is atomic, so a crash leaves either the old file or the new one, never a mix.
 - **Outcome:** a test restarts from the file after a reorganization and finds the new tip.
+
+### Synchronization across forks
+
+- **What:** requests start `SYNC_OVERLAP` blocks below the tip, a gossiped block with an unknown parent triggers a request, and the announcement height follows a chain that became shorter.
+- **Why / evidence:** asking only for the blocks above the local tip cannot connect two different chains. A reorganization can also lower the height, which would have silenced the announcements of new blocks. The overlap limits the depth of a fork that a node can recover from.
+- **Outcome:** a test connects a node to a peer with a heavier chain and finds it adopted.

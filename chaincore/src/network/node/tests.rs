@@ -12,6 +12,10 @@ use tokio::time::sleep;
 use crate::{
     block::{block_metadata::BlockMetadata, Block},
     blockchain::Blockchain,
+    consensus::{
+        consensus_algorithm::ConsensusAlgorithm,
+        proof_of_work::{ProofOfWork, ProofOfWorkSettings},
+    },
     crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, KeyPair},
     network::NetworkSettings,
     transaction::{transaction_output::TransactionOutput, Transaction},
@@ -172,4 +176,53 @@ async fn signals_the_synchronization_after_applying_the_blocks() {
 
     assert!(wait_until(|| synchronized.try_recv().is_ok()).await);
     assert_eq!(second.lock().unwrap().current_index(), 3);
+}
+
+fn add_mined_block(chain: &Arc<Mutex<Blockchain>>, miner: &KeyPair) {
+    let mut chain = chain.lock().unwrap();
+    chain.set_block_reward(50);
+
+    let settings = ProofOfWorkSettings {
+        initial_difficulty: 4,
+        block_reward: 50,
+        target_block_time: Duration::from_millis(1000),
+        adjustment_interval: 1000,
+    };
+
+    let block = ProofOfWork::new(miner.clone(), settings)
+        .create_block(
+            chain.current_index() + 1,
+            chain.get_current_block().hash,
+            vec![],
+        )
+        .unwrap();
+
+    assert!(chain.add_block(block));
+}
+
+#[tokio::test]
+async fn adopts_the_heavier_chain_of_a_peer() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first_miner = ActiveCryptoBackend::generate_keypair();
+    let second_miner = ActiveCryptoBackend::generate_keypair();
+    let first = create_chain(&owner);
+    let second = create_chain(&owner);
+    let address = free_address();
+
+    for _ in 0..3 {
+        add_mined_block(&first, &first_miner);
+    }
+
+    add_mined_block(&second, &second_miner);
+
+    start_node(&address, vec![], &first, &first_miner);
+    start_node(&free_address(), vec![address], &second, &second_miner);
+
+    let tip = first.lock().unwrap().get_current_block().hash;
+
+    assert!(wait_until(|| second.lock().unwrap().get_current_block().hash == tip).await);
+    assert_eq!(
+        second.lock().unwrap().get_balance(&second_miner.public_key),
+        0
+    );
 }

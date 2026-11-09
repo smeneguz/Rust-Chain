@@ -31,6 +31,7 @@ const ANNOUNCE_INTERVAL: Duration = Duration::from_millis(100);
 const TRANSACTIONS_TOPIC: &str = "rustchain-transactions";
 const BLOCKS_TOPIC: &str = "rustchain-blocks";
 const MAX_BLOCKS_PER_BATCH: usize = 256;
+const SYNC_OVERLAP: u32 = 64;
 
 pub struct Network {
     swarm: Swarm<NodeBehaviour>,
@@ -132,7 +133,8 @@ impl Network {
     }
 
     fn request_sync(&mut self, peer: PeerId) {
-        let from_index = self.blockchain.lock().unwrap().current_index() + 1;
+        let current_index = self.blockchain.lock().unwrap().current_index();
+        let from_index = current_index.saturating_sub(SYNC_OVERLAP) + 1;
 
         self.swarm
             .behaviour_mut()
@@ -159,17 +161,20 @@ impl Network {
     }
 
     fn receive_sync(&mut self, peer: PeerId, response: SyncResponse) {
-        let has_more = response.blocks.len() == MAX_BLOCKS_PER_BATCH;
+        let is_full = response.blocks.len() == MAX_BLOCKS_PER_BATCH;
 
-        {
+        let advanced = {
             let mut blockchain = self.blockchain.lock().unwrap();
+            let before = blockchain.current_index();
 
             for block in response.blocks {
                 blockchain.add_block(block);
             }
-        }
 
-        if has_more {
+            blockchain.current_index() > before
+        };
+
+        if is_full && advanced {
             self.request_sync(peer);
         } else {
             let _ = self.synchronized.send(());
@@ -182,26 +187,28 @@ impl Network {
             return;
         };
 
-        let is_behind = {
+        let is_missing_parent = {
             let mut blockchain = self.blockchain.lock().unwrap();
-            let is_behind = block.index > blockchain.current_index() + 1;
+            let is_missing_parent = !blockchain.has_block(&block.previous_block_hash);
 
             blockchain.add_block(block);
 
-            is_behind
+            is_missing_parent
         };
 
-        if is_behind {
+        if is_missing_parent {
             self.request_sync(source);
         }
     }
 
     fn announce_blocks(&mut self) {
-        let blocks = self
-            .blockchain
-            .lock()
-            .unwrap()
-            .get_blocks_from(self.last_announced_block + 1, MAX_BLOCKS_PER_BATCH);
+        let blocks = {
+            let blockchain = self.blockchain.lock().unwrap();
+
+            self.last_announced_block = self.last_announced_block.min(blockchain.current_index());
+
+            blockchain.get_blocks_from(self.last_announced_block + 1, MAX_BLOCKS_PER_BATCH)
+        };
 
         for block in blocks {
             if block.author == self.identity {
