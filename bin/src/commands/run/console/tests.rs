@@ -1,4 +1,7 @@
-use std::sync::Mutex;
+use std::sync::{
+    mpsc::{self, Sender},
+    Mutex,
+};
 
 use chaincore::{
     block::Block,
@@ -8,6 +11,7 @@ use chaincore::{
         crypto_backend::{CryptoBackend, CryptoKey},
         KeyPair,
     },
+    network::PaymentQuery,
     transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
@@ -31,12 +35,16 @@ fn create_funded_chain(owner: &KeyPair) -> Mutex<Blockchain> {
     ))
 }
 
+fn queries() -> Sender<PaymentQuery> {
+    mpsc::channel().0
+}
+
 #[test]
 fn shows_the_balance_of_the_node() {
     let identity = ActiveCryptoBackend::generate_keypair();
     let chain = create_funded_chain(&identity);
 
-    assert_eq!(execute("balance", &chain, &identity), "100");
+    assert_eq!(execute("balance", &chain, &identity, &queries()), "100");
 }
 
 #[test]
@@ -46,7 +54,7 @@ fn shows_the_balance_of_another_key() {
     let chain = create_funded_chain(&identity);
     let line = format!("balance {}", hex::encode(other.public_key.to_bytes()));
 
-    assert_eq!(execute(&line, &chain, &identity), "0");
+    assert_eq!(execute(&line, &chain, &identity, &queries()), "0");
 }
 
 #[test]
@@ -54,7 +62,7 @@ fn reports_an_invalid_key() {
     let identity = ActiveCryptoBackend::generate_keypair();
     let chain = create_funded_chain(&identity);
 
-    assert!(execute("balance xyz", &chain, &identity).starts_with("Error:"));
+    assert!(execute("balance xyz", &chain, &identity, &queries()).starts_with("Error:"));
 }
 
 #[test]
@@ -62,7 +70,7 @@ fn shows_the_usage_for_an_unknown_command() {
     let identity = ActiveCryptoBackend::generate_keypair();
     let chain = create_funded_chain(&identity);
 
-    assert!(execute("unknown", &chain, &identity).starts_with("Available commands:"));
+    assert!(execute("unknown", &chain, &identity, &queries()).starts_with("Available commands:"));
 }
 
 #[test]
@@ -72,7 +80,7 @@ fn adds_a_transfer_to_the_mempool() {
     let chain = create_funded_chain(&identity);
     let line = format!("send {} 30 5", hex::encode(other.public_key.to_bytes()));
 
-    assert!(execute(&line, &chain, &identity).ends_with("added to the mempool"));
+    assert!(execute(&line, &chain, &identity, &queries()).ends_with("added to the mempool"));
     assert_eq!(chain.lock().unwrap().get_mempool_length(), 1);
 }
 
@@ -83,7 +91,7 @@ fn reports_insufficient_funds() {
     let chain = create_funded_chain(&identity);
     let line = format!("send {} 500 5", hex::encode(other.public_key.to_bytes()));
 
-    assert!(execute(&line, &chain, &identity).contains("insufficient funds"));
+    assert!(execute(&line, &chain, &identity, &queries()).contains("insufficient funds"));
     assert_eq!(chain.lock().unwrap().get_mempool_length(), 0);
 }
 
@@ -94,5 +102,13 @@ fn reports_an_invalid_amount() {
     let chain = create_funded_chain(&identity);
     let line = format!("send {} many 5", hex::encode(other.public_key.to_bytes()));
 
-    assert!(execute(&line, &chain, &identity).starts_with("Error:"));
+    assert!(execute(&line, &chain, &identity, &queries()).starts_with("Error:"));
+}
+
+#[test]
+fn reports_an_invalid_transaction_hash() {
+    let identity = ActiveCryptoBackend::generate_keypair();
+    let chain = create_funded_chain(&identity);
+
+    assert!(execute("verify abcd", &chain, &identity, &queries()).starts_with("Error:"));
 }

@@ -17,7 +17,7 @@ use crate::{
         proof_of_work::{ProofOfWork, ProofOfWorkSettings},
     },
     crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, KeyPair},
-    network::NetworkSettings,
+    network::{payment_proof::PaymentStatus, NetworkSettings, PaymentQuery},
     transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
@@ -62,11 +62,13 @@ fn start_node(
         peers,
     };
     let (synchronized, receiver) = mpsc::channel();
+    let (_, payment_queries) = mpsc::channel();
     let network = Network::new(
         settings,
         Arc::clone(chain),
         identity.public_key.clone(),
         synchronized,
+        payment_queries,
     )
     .unwrap();
 
@@ -75,7 +77,7 @@ fn start_node(
     receiver
 }
 
-async fn wait_until(condition: impl Fn() -> bool) -> bool {
+async fn wait_until(mut condition: impl FnMut() -> bool) -> bool {
     let deadline = Instant::now() + Duration::from_secs(20);
 
     while Instant::now() < deadline {
@@ -224,5 +226,75 @@ async fn adopts_the_heavier_chain_of_a_peer() {
     assert_eq!(
         second.lock().unwrap().get_balance(&second_miner.public_key),
         0
+    );
+}
+
+#[tokio::test]
+async fn confirms_a_payment_through_a_peer() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let first = create_chain(&owner);
+    let second = create_chain(&owner);
+    let address = free_address();
+
+    let transaction_hash = {
+        let mut chain = first.lock().unwrap();
+        let transfer = chain
+            .create_transfer(&owner, &other.public_key, 30, 5)
+            .unwrap();
+        let hash = transfer.hash;
+        let block = Block::new(
+            1,
+            chain.get_current_block().hash,
+            vec![transfer],
+            BlockMetadata::None,
+            &owner.public_key,
+            &owner.private_key,
+        );
+
+        assert!(chain.add_block(block));
+
+        hash
+    };
+
+    start_node(&address, vec![], &first, &owner);
+
+    let (synchronized, receiver) = mpsc::channel();
+    let (queries, query_receiver) = mpsc::channel();
+    let network = Network::new(
+        NetworkSettings {
+            listen_address: free_address(),
+            peers: vec![address],
+        },
+        Arc::clone(&second),
+        other.public_key.clone(),
+        synchronized,
+        query_receiver,
+    )
+    .unwrap();
+
+    tokio::spawn(network.run());
+
+    assert!(wait_until(|| receiver.try_recv().is_ok()).await);
+
+    let (reply, status) = mpsc::channel();
+    queries
+        .send(PaymentQuery {
+            transaction_hash,
+            reply,
+        })
+        .unwrap();
+
+    assert!(
+        wait_until(|| {
+            match status.try_recv() {
+                Ok(value) => {
+                    assert_eq!(value, PaymentStatus::Confirmed { confirmations: 0 });
+                    true
+                }
+                Err(_) => false,
+            }
+        })
+        .await
     );
 }

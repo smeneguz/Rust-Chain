@@ -407,3 +407,9 @@
 - **What:** added `create_payment_proof` and `verify_payment`, which check a payment with headers and a proof only.
 - **Why / evidence:** this is the use that justifies the tree. The check starts from the genesis hash because nothing else can be trusted by a client that does not validate transactions.
 - **Outcome:** tests confirm a payment and reject a wrong transaction, another chain, a removed header and an altered genesis header, whose root was otherwise unchecked.
+
+### Payment queries on the network
+
+- **What:** added a request-response protocol for payment proofs and the `verify` console command, connected through a channel polled by the network loop.
+- **Why / evidence:** the console and the consensus thread are blocking, so the query travels on a standard channel, like the announcements read on a timer.
+- **Outcome:** a test confirms a payment made on one node by asking it from another.

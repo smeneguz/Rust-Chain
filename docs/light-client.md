@@ -19,3 +19,5 @@ A proof lists the sibling of each node on the path from a leaf to the root, with
 `create_payment_proof` answers with the headers of the chain and, if the transaction is on it, the block index and its Merkle proof. `verify_payment` starts from the genesis hash the client already trusts, checks that every header is valid and linked to the previous one, and verifies the proof against the root of the indicated header. The number of confirmations is the distance from the tip.
 
 The client trusts the headers of the peer that answers: it cannot check the transactions, so it relies on the work behind them.
+
+The protocol `/rustchain/payment-proof/1` carries the request and the answer. The console command `verify <transaction hash>` asks a connected peer and checks the answer with `verify_payment`, without looking at the local chain beyond its genesis block.

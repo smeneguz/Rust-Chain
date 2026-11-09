@@ -10,9 +10,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::block::Block;
 
+use super::payment_proof::{PaymentProofRequest, PaymentProofResponse};
+
 const IDLE_CONNECTION_TIMEOUT: Duration = Duration::from_secs(3600);
 const MAX_MESSAGE_SIZE: usize = 8 * 1024 * 1024;
 const SYNC_PROTOCOL: StreamProtocol = StreamProtocol::new("/rustchain/sync/1");
+const PAYMENT_PROOF_PROTOCOL: StreamProtocol = StreamProtocol::new("/rustchain/payment-proof/1");
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct SyncRequest {
@@ -28,6 +31,7 @@ pub struct SyncResponse {
 pub struct NodeBehaviour {
     pub gossipsub: gossipsub::Behaviour,
     pub sync: request_response::json::Behaviour<SyncRequest, SyncResponse>,
+    pub payment_proof: request_response::json::Behaviour<PaymentProofRequest, PaymentProofResponse>,
 }
 
 pub fn create_swarm() -> Result<Swarm<NodeBehaviour>, Box<dyn Error>> {
@@ -53,7 +57,16 @@ pub fn create_swarm() -> Result<Swarm<NodeBehaviour>, Box<dyn Error>> {
                 request_response::Config::default(),
             );
 
-            Ok(NodeBehaviour { gossipsub, sync })
+            let payment_proof = request_response::json::Behaviour::new(
+                [(PAYMENT_PROOF_PROTOCOL, ProtocolSupport::Full)],
+                request_response::Config::default(),
+            );
+
+            Ok(NodeBehaviour {
+                gossipsub,
+                sync,
+                payment_proof,
+            })
         })?
         .with_swarm_config(|config| config.with_idle_connection_timeout(IDLE_CONNECTION_TIMEOUT))
         .build();

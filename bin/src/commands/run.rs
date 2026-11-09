@@ -123,7 +123,7 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         .unwrap()
         .restore_from(&directory.join("chain.jsonl"))?;
 
-    let synchronized = start_network(
+    let network = start_network(
         NetworkSettings {
             listen_address: format!("/ip4/{}/tcp/{}", config.host, config.port),
             peers: config.nodes.clone(),
@@ -133,7 +133,7 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
     );
 
     if !config.nodes.is_empty() {
-        let _ = synchronized.recv_timeout(INITIAL_SYNC_TIMEOUT);
+        let _ = network.synchronized.recv_timeout(INITIAL_SYNC_TIMEOUT);
     }
 
     let mut consensus = Consensus::new();
@@ -153,7 +153,10 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
 
     for line in io::stdin().lock().lines() {
         match line {
-            Ok(line) => println!("{}", console::execute(&line, &blockchain, &key_pair)),
+            Ok(line) => println!(
+                "{}",
+                console::execute(&line, &blockchain, &key_pair, &network.payment_queries)
+            ),
             Err(error) => println!("Invalid input: {}", error),
         }
     }

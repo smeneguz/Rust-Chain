@@ -1,14 +1,17 @@
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     error::Error,
-    sync::{mpsc::Sender, Arc, Mutex},
+    sync::{
+        mpsc::{Receiver, Sender},
+        Arc, Mutex,
+    },
     time::Duration,
 };
 
 use libp2p::{
     futures::StreamExt,
     gossipsub::{self, IdentTopic},
-    request_response::{self, ResponseChannel},
+    request_response::{self, OutboundRequestId, ResponseChannel},
     swarm::SwarmEvent,
     Multiaddr, PeerId, Swarm,
 };
@@ -22,9 +25,12 @@ use crate::{
     transaction::Transaction,
 };
 
+use super::payment_proof::{
+    create_payment_proof, verify_payment, PaymentProofRequest, PaymentProofResponse, PaymentStatus,
+};
 use super::{
     swarm::{create_swarm, NodeBehaviour, NodeBehaviourEvent, SyncRequest, SyncResponse},
-    NetworkSettings,
+    NetworkSettings, PaymentQuery,
 };
 
 const ANNOUNCE_INTERVAL: Duration = Duration::from_millis(100);
@@ -42,6 +48,8 @@ pub struct Network {
     known_transactions: HashSet<Hash>,
     last_announced_block: u32,
     synchronized: Sender<()>,
+    payment_queries: Receiver<PaymentQuery>,
+    pending_queries: HashMap<OutboundRequestId, PaymentQuery>,
 }
 
 impl Network {
@@ -50,6 +58,7 @@ impl Network {
         blockchain: Arc<Mutex<Blockchain>>,
         identity: PublicKey,
         synchronized: Sender<()>,
+        payment_queries: Receiver<PaymentQuery>,
     ) -> Result<Self, Box<dyn Error>> {
         let mut swarm = create_swarm()?;
         let transactions_topic = IdentTopic::new(TRANSACTIONS_TOPIC);
@@ -77,6 +86,8 @@ impl Network {
             known_transactions: HashSet::new(),
             last_announced_block,
             synchronized,
+            payment_queries,
+            pending_queries: HashMap::new(),
         })
     }
 
@@ -89,6 +100,7 @@ impl Network {
                 _ = announcements.tick() => {
                     self.announce_blocks();
                     self.announce_transactions();
+                    self.send_payment_queries();
                 }
             }
         }
@@ -120,8 +132,104 @@ impl Network {
                     self.receive_sync(peer, response)
                 }
             },
+            SwarmEvent::Behaviour(NodeBehaviourEvent::PaymentProof(event)) => {
+                self.handle_payment_proof_event(event)
+            }
             _ => {}
         }
+    }
+
+    fn handle_payment_proof_event(
+        &mut self,
+        event: request_response::Event<PaymentProofRequest, PaymentProofResponse>,
+    ) {
+        match event {
+            request_response::Event::Message {
+                message:
+                    request_response::Message::Request {
+                        request, channel, ..
+                    },
+                ..
+            } => self.answer_payment_query(request, channel),
+            request_response::Event::Message {
+                message:
+                    request_response::Message::Response {
+                        request_id,
+                        response,
+                    },
+                ..
+            } => self.receive_payment_proof(request_id, response),
+            request_response::Event::OutboundFailure { request_id, .. } => {
+                if let Some(query) = self.pending_queries.remove(&request_id) {
+                    let _ = query.reply.send(PaymentStatus::NoPeers);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn send_payment_queries(&mut self) {
+        while let Ok(query) = self.payment_queries.try_recv() {
+            let Some(peer) = self.swarm.connected_peers().next().copied() else {
+                let _ = query.reply.send(PaymentStatus::NoPeers);
+                continue;
+            };
+
+            let request = PaymentProofRequest {
+                transaction_hash: query.transaction_hash,
+            };
+            let request_id = self
+                .swarm
+                .behaviour_mut()
+                .payment_proof
+                .send_request(&peer, request);
+
+            self.pending_queries.insert(request_id, query);
+        }
+    }
+
+    fn answer_payment_query(
+        &mut self,
+        request: PaymentProofRequest,
+        channel: ResponseChannel<PaymentProofResponse>,
+    ) {
+        let response =
+            create_payment_proof(&self.blockchain.lock().unwrap(), &request.transaction_hash);
+
+        if self
+            .swarm
+            .behaviour_mut()
+            .payment_proof
+            .send_response(channel, response)
+            .is_err()
+        {
+            warn!("Unable to answer a payment query");
+        }
+    }
+
+    fn receive_payment_proof(
+        &mut self,
+        request_id: OutboundRequestId,
+        response: PaymentProofResponse,
+    ) {
+        let Some(query) = self.pending_queries.remove(&request_id) else {
+            return;
+        };
+
+        let genesis_hash = self
+            .blockchain
+            .lock()
+            .unwrap()
+            .get_blocks_from(0, 1)
+            .first()
+            .map(|block| block.hash);
+
+        let status = match genesis_hash {
+            Some(hash) => verify_payment(&hash, &query.transaction_hash, &response),
+            None => PaymentStatus::InvalidProof,
+        };
+
+        let _ = query.reply.send(status);
     }
 
     fn handle_message(&mut self, source: PeerId, message: gossipsub::Message) {
