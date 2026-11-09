@@ -82,6 +82,14 @@
 - **Why / evidence:** an output stays unspent until a block consumes it, so two transfers sent within one block time both passed `check_transaction`. The block holding both was invalid, the entries stayed in the mempool and every later block failed the same way, halting the chain. Resubmitting a transaction had the same effect, because the receive timestamp is part of the `MempoolEntry` identity. The check is outside `check_transaction`, which also runs on the entries already pending and would make each one conflict with itself.
 - **Outcome:** the first transaction received wins and the chain keeps advancing. Lifted from the deliberate flaws kept for the course, together with an explanation in the slides.
 
+## Storage
+
+### Block store
+
+- **What:** added `BlockStore`, which appends each block as one JSON line and reads the file back.
+- **Why / evidence:** blocks are the only state that cannot be rebuilt: balances derive from them, and the mempool is transient. One line per block allows appending without rewriting the file. `sync_data` forces the write to disk before the block is considered stored.
+- **Outcome:** a test reads back two blocks from a reopened file.
+
 ## Network
 
 ### Network draft removed

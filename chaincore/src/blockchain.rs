@@ -14,6 +14,7 @@ use crate::{
     },
 };
 
+pub mod block_store;
 pub mod totals;
 pub mod utxo;
 pub mod utxo_ref;
