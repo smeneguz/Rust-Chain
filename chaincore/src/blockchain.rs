@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use log::{debug, info, warn};
 
@@ -6,10 +6,13 @@ use crate::{block::Block, crypto::Hash, errors::BlockValidationError};
 
 pub mod utxo_ref;
 
+const MAX_PENDING_BLOCKS_PER_HASH: usize = 32;
+
 pub struct Blockchain {
     id: String,
     blocks: Vec<Block>,
     block_by_hash: HashMap<Hash, usize>,
+    pending_blocks: HashMap<Hash, HashSet<Block>>,
 }
 
 impl Blockchain {
@@ -90,11 +93,23 @@ impl Blockchain {
         }
 
         if !self.is_initialized() && block.index > 0 {
-            return false;
+            debug!(
+                "Can'add block {} right now, adding to pending blocks...",
+                block.print_hash()
+            );
+            self.add_to_pending_blocks(block);
+
+            return true;
         }
 
         if self.is_initialized() && block.index != self.current_index() + 1 {
-            return false;
+            debug!(
+                "Can'add block {} right now, adding to pending blocks...",
+                block.print_hash()
+            );
+            self.add_to_pending_blocks(block);
+
+            return true;
         }
 
         if !self.has_valid_parent_block(&block) {
@@ -124,7 +139,95 @@ impl Blockchain {
             self.current_index()
         );
 
+        self.try_attach_pending_blocks();
+
         true
+    }
+
+    pub fn add_to_pending_blocks(&mut self, block: Block) -> bool {
+        if self.block_by_hash.get(&block.previous_block_hash).is_some() {
+            // if the block referenced by the candidate's previous block hash
+            // is already on-chain then this is not a valid candidate, we
+            // just discard it
+            warn!(
+                "Candidate block {} discarded because previous block hash {} is already on chain",
+                block.print_hash(),
+                block.print_previous_block_hash()
+            );
+            return false;
+        }
+
+        let v = self
+            .pending_blocks
+            .entry(block.previous_block_hash)
+            .or_insert(HashSet::new());
+
+        if v.len() >= MAX_PENDING_BLOCKS_PER_HASH {
+            warn!(
+                "Candidate block {} discarded because limit reached",
+                block.print_hash(),
+            );
+
+            return false;
+        }
+
+        let block_hash_string = block.print_hash();
+        if v.insert(block) {
+            debug!(
+                "Candidate block {} added to pending blocks",
+                block_hash_string
+            );
+        } else {
+            debug!(
+                "Candidate block {} already in pending blocks, ignoring...",
+                block_hash_string
+            );
+        }
+
+        true
+    }
+
+    pub fn try_attach_pending_blocks(&mut self) {
+        let current_block_hash = self.get_current_block().hash;
+
+        let next_block: Option<Block> = self
+            .pending_blocks
+            .get(&current_block_hash)
+            .unwrap_or(&HashSet::new())
+            .iter()
+            .filter(|b| b.index == self.current_index() + 1)
+            .min_by_key(|b| b.timestamp)
+            .cloned();
+
+        if let Some(block) = next_block {
+            debug!(
+                "Found valid candidate {}, adding to chain",
+                block.print_hash()
+            );
+
+            let discarded_block_count = self
+                .pending_blocks
+                .get(&current_block_hash)
+                .unwrap_or(&HashSet::new())
+                .iter()
+                .filter(|b| b.hash != block.hash)
+                .count();
+
+            if discarded_block_count > 0 {
+                debug!(
+                    "Discarding {} candidate blocks for the same previous block hash {}",
+                    discarded_block_count,
+                    block.print_previous_block_hash()
+                );
+            }
+
+            self.add_block(block);
+            self.pending_blocks.remove(&current_block_hash);
+        }
+    }
+
+    pub fn pending_blocks_count(&self) -> usize {
+        self.pending_blocks.values().map(|v| v.len()).sum()
     }
 
     pub fn is_initialized(&self) -> bool {
@@ -149,6 +252,7 @@ impl Blockchain {
             id: String::from(id),
             blocks: vec![],
             block_by_hash: HashMap::new(),
+            pending_blocks: HashMap::new(),
         }
     }
 
