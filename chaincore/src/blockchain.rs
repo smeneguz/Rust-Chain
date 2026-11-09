@@ -1,15 +1,26 @@
 use std::collections::{HashMap, HashSet};
 
 use log::{debug, info, warn};
+use totals::Totals;
+use utxo_set::UtxoSet;
 
-use crate::{block::Block, crypto::Hash, errors::BlockValidationError};
+use crate::{
+    block::Block,
+    crypto::Hash,
+    errors::{BlockValidationError, TxValidationError},
+    transaction::{transaction_output::TransactionOutput, Transaction},
+};
 
+pub mod totals;
+pub mod utxo;
 pub mod utxo_ref;
+pub mod utxo_set;
 
 const MAX_PENDING_BLOCKS_PER_HASH: usize = 32;
 
 pub struct Blockchain {
     id: String,
+    utxo_set: UtxoSet,
     blocks: Vec<Block>,
     block_by_hash: HashMap<Hash, usize>,
     pending_blocks: HashMap<Hash, HashSet<Block>>,
@@ -24,6 +35,108 @@ impl Blockchain {
         // Check for block validity in isolation
         if !block.is_valid() {
             return false;
+        }
+
+        // Check for block validity in the blockchain
+        if !self.is_block_double_spend_free(block) {
+            return false;
+        }
+
+        if !self.check_block_transaction_totals(block) {
+            return false;
+        }
+
+        true
+    }
+
+    pub fn get_outputs_for_transaction_inputs(
+        &self,
+        tx: &Transaction,
+    ) -> Result<Vec<&TransactionOutput>, TxValidationError> {
+        let mut outputs = Vec::<&TransactionOutput>::new();
+
+        for input in &tx.inputs {
+            let utxo = self.utxo_set.get_utxo_for_input(input)?;
+            outputs.push(&utxo.output);
+        }
+
+        Ok(outputs)
+    }
+
+    pub fn is_block_double_spend_free(&self, block: &Block) -> bool {
+        for tx in &block.transactions {
+            if tx.is_coinbase_tx() {
+                continue;
+            }
+
+            for input in &tx.inputs {
+                let utxo = match self.utxo_set.get_utxo_for_input(input) {
+                    Ok(utxo) => utxo,
+                    Err(_) => return false,
+                };
+
+                if let Some(index) = utxo.spent_in_block {
+                    if index != block.index {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        true
+    }
+
+    pub fn get_transaction_totals(&self, tx: &Transaction) -> Result<Totals, TxValidationError> {
+        let tx_input_outputs = self.get_outputs_for_transaction_inputs(tx)?;
+
+        Ok(Totals::for_transaction(tx, tx_input_outputs))
+    }
+
+    pub fn get_block_transaction_totals(&self, block: &Block) -> Result<Totals, TxValidationError> {
+        let mut totals = Totals::new();
+
+        for tx in &block.transactions {
+            if tx.is_coinbase_tx() {
+                continue;
+            }
+
+            let tx_totals = self.get_transaction_totals(tx)?;
+            totals += tx_totals;
+        }
+
+        Ok(totals)
+    }
+
+    pub fn calculate_transaction_fees(&self, tx: &Transaction) -> Result<u64, TxValidationError> {
+        if tx.is_coinbase_tx() {
+            return Ok(0);
+        }
+
+        let totals = self.get_transaction_totals(tx)?;
+
+        return Ok(totals.input - totals.output);
+    }
+
+    pub fn calculate_block_fees(&self, block: &Block) -> Result<u64, TxValidationError> {
+        let totals = self.get_block_transaction_totals(block)?;
+
+        Ok(totals.input - totals.output)
+    }
+
+    pub fn check_block_transaction_totals(&self, block: &Block) -> bool {
+        for tx in &block.transactions {
+            if tx.is_coinbase_tx() {
+                continue;
+            }
+
+            let totals = match self.get_transaction_totals(tx) {
+                Ok(totals) => totals,
+                Err(_) => return false,
+            };
+
+            if !totals.is_valid() {
+                return false;
+            }
         }
 
         true
@@ -129,6 +242,8 @@ impl Blockchain {
             );
             return false;
         }
+
+        self.utxo_set.update_utxos_for_block(&block);
 
         self.block_by_hash.insert(block.hash, self.blocks.len());
         self.blocks.push(block);
@@ -250,6 +365,7 @@ impl Blockchain {
 
         Blockchain {
             id: String::from(id),
+            utxo_set: UtxoSet::new(),
             blocks: vec![],
             block_by_hash: HashMap::new(),
             pending_blocks: HashMap::new(),
