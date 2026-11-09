@@ -80,3 +80,47 @@ fn reverting_a_block_restores_the_unspent_outputs() {
     assert!(set.unspent_for(&recipient.public_key).is_empty());
     assert_eq!(set.unspent_for(&owner.public_key).len(), 1);
 }
+
+#[test]
+fn keeps_a_competing_block_without_changing_the_chain() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    let a1 = mine(&first, 4, 1, genesis.hash, vec![]);
+    let b1 = mine(&second, 4, 1, genesis.hash, vec![]);
+
+    assert!(chain.add_block(a1.clone()));
+    assert!(chain.add_block(b1.clone()));
+
+    assert_eq!(chain.get_current_block().hash, a1.hash);
+    assert_eq!(chain.side_blocks_count(), 1);
+    assert!(chain.has_block(&b1.hash));
+    assert_eq!(chain.get_balance(&second.public_key), 0);
+}
+
+#[test]
+fn does_not_keep_a_competing_block_without_its_work() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let first = ActiveCryptoBackend::generate_keypair();
+    let second = ActiveCryptoBackend::generate_keypair();
+    let (mut chain, genesis) = create_chain(&owner);
+
+    assert!(chain.add_block(mine(&first, 4, 1, genesis.hash, vec![])));
+
+    let forged = Block::new(
+        1,
+        genesis.hash,
+        vec![],
+        crate::block::block_metadata::BlockMetadata::PoW {
+            difficulty: 200,
+            nonce: 0,
+        },
+        &second.public_key,
+        &second.private_key,
+    );
+
+    assert!(!chain.add_block(forged));
+    assert_eq!(chain.side_blocks_count(), 0);
+}

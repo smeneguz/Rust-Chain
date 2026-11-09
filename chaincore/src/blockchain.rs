@@ -24,6 +24,7 @@ pub mod utxo_ref;
 pub mod utxo_set;
 
 const MAX_PENDING_BLOCKS_PER_HASH: usize = 32;
+const MAX_SIDE_BLOCKS: usize = 1024;
 
 pub type BlockVerifier = Box<dyn Fn(&Blockchain, &Block) -> bool + Send>;
 
@@ -35,6 +36,7 @@ pub struct Blockchain {
     blocks: Vec<Block>,
     block_by_hash: HashMap<Hash, usize>,
     pending_blocks: HashMap<Hash, HashSet<Block>>,
+    side_blocks: HashMap<Hash, Block>,
     block_verifier: Option<BlockVerifier>,
     block_reward: u64,
 }
@@ -321,6 +323,32 @@ impl Blockchain {
             .collect()
     }
 
+    pub fn has_block(&self, hash: &Hash) -> bool {
+        self.block_by_hash.contains_key(hash) || self.side_blocks.contains_key(hash)
+    }
+
+    pub fn side_blocks_count(&self) -> usize {
+        self.side_blocks.len()
+    }
+
+    fn is_competing_block(&self, block: &Block) -> bool {
+        block.metadata.work() > 0
+            && self.is_initialized()
+            && block.previous_block_hash != self.get_current_block().hash
+            && self.has_block(&block.previous_block_hash)
+    }
+
+    fn add_side_block(&mut self, block: Block) -> bool {
+        if !block.has_required_work() || self.side_blocks.len() >= MAX_SIDE_BLOCKS {
+            warn!("Competing block {} discarded", block.print_hash());
+            return false;
+        }
+
+        self.side_blocks.insert(block.hash, block);
+
+        true
+    }
+
     pub fn add_block(&mut self, block: Block) -> bool {
         debug!("Adding block with hash {}", block.print_hash());
 
@@ -328,6 +356,16 @@ impl Blockchain {
             warn!("Block with hash {} is not valid!", block.print_hash());
 
             return false;
+        }
+
+        if self.has_block(&block.hash) {
+            debug!("Block {} is already known", block.print_hash());
+
+            return false;
+        }
+
+        if self.is_competing_block(&block) {
+            return self.add_side_block(block);
         }
 
         if self.get_block_with_index(block.index).is_ok() {
@@ -632,6 +670,7 @@ impl Blockchain {
             blocks: vec![],
             block_by_hash: HashMap::new(),
             pending_blocks: HashMap::new(),
+            side_blocks: HashMap::new(),
             block_verifier: None,
             block_reward: 0,
         }

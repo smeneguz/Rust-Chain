@@ -345,3 +345,9 @@
 - **What:** added `UtxoSet::revert_block`, which removes the outputs a block created and marks as unspent those it consumed.
 - **Why / evidence:** leaving a chain means taking back its effects. Transactions are undone in reverse order because a later one can only depend on an earlier one.
 - **Outcome:** a test applies a block and reverts it.
+
+### Competing blocks
+
+- **What:** `Blockchain::add_block` keeps blocks with work whose parent is known but is not the tip, up to `MAX_SIDE_BLOCKS`, after checking their proof.
+- **Why / evidence:** discarding a block at an occupied height made every fork permanent. The proof is checked before storing so that keeping a side block costs the sender real work.
+- **Outcome:** tests keep a competing block and refuse one without its work.
