@@ -54,7 +54,7 @@ impl TemplateType {
     fn render(&self, key_pair: &KeyPair) -> String {
         match self {
             TemplateType::Config => with_identity(&self.load(), key_pair),
-            TemplateType::Genesis => self.load(),
+            TemplateType::Genesis => with_genesis_identity(&self.load(), key_pair),
         }
     }
 
@@ -79,6 +79,15 @@ pub fn with_identity(template: &str, key_pair: &KeyPair) -> String {
     config["node_identity"] = identity_json(key_pair);
 
     serde_json::to_string_pretty(&config).expect("Unable to serialize the configuration")
+}
+
+pub fn with_genesis_identity(template: &str, key_pair: &KeyPair) -> String {
+    let mut genesis: Value = serde_json::from_str(template).expect("Invalid genesis template");
+
+    genesis["genesis_identity"] = identity_json(&ActiveCryptoBackend::generate_keypair());
+    genesis["coinbase"][0]["address"] = json!(hex::encode(key_pair.public_key.to_bytes()));
+
+    serde_json::to_string_pretty(&genesis).expect("Unable to serialize the genesis file")
 }
 
 fn write_file(path: &Path, content: &str) {

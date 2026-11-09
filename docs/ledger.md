@@ -34,6 +34,12 @@
 - **Why / evidence:** the author of the blocks changed at every restart.
 - **Outcome:** the author of the blocks is the identity of the node.
 
+### Deterministic genesis
+
+- **What:** added `Block::genesis` and the `Genesis` configuration.
+- **Why / evidence:** `Block::new` reads the clock, so two nodes would build different first blocks and never share a chain.
+- **Outcome:** a test builds the block twice from the same file and gets the same hash.
+
 ## Network
 
 ### Network draft removed

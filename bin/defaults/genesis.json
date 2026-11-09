@@ -5,6 +5,11 @@
 			"wait": 500
 		}
 	},
+	"timestamp": 0,
+	"genesis_identity": {
+		"public": "",
+		"private": ""
+	},
 	"coinbase": [
 		{
 			"address": "",

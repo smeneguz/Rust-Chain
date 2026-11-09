@@ -170,6 +170,43 @@ impl Block {
             .unwrap()
             .as_millis();
 
+        Self::with_timestamp(
+            index,
+            previous_block_hash,
+            transactions,
+            timestamp,
+            metadata,
+            author,
+            private_key,
+        )
+    }
+
+    pub fn genesis(
+        transactions: Vec<Transaction>,
+        timestamp: u128,
+        author: &PublicKey,
+        private_key: &PrivateKey,
+    ) -> Self {
+        Self::with_timestamp(
+            0,
+            Hash::zero(),
+            transactions,
+            timestamp,
+            BlockMetadata::None,
+            author,
+            private_key,
+        )
+    }
+
+    fn with_timestamp(
+        index: u32,
+        previous_block_hash: Hash,
+        transactions: Vec<Transaction>,
+        timestamp: u128,
+        metadata: BlockMetadata,
+        author: &PublicKey,
+        private_key: &PrivateKey,
+    ) -> Self {
         let hash = Self::create_hash(
             index,
             previous_block_hash,

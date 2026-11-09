@@ -66,3 +66,15 @@ fn create_block() {
     assert_eq!(block2.transactions.len(), 1);
     assert!(block2.is_valid());
 }
+
+#[test]
+fn genesis_block_does_not_depend_on_the_clock() {
+    let author = ActiveCryptoBackend::generate_keypair();
+
+    let first = Block::genesis(vec![], 1000, &author.public_key, &author.private_key);
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let second = Block::genesis(vec![], 1000, &author.public_key, &author.private_key);
+
+    assert_eq!(first.hash, second.hash);
+    assert!(first.is_genesis_block());
+}
