@@ -8,6 +8,14 @@
 - **Why / evidence:** the code is handed to students step by step, and the earlier history was a record of the development, with drafts of later topics.
 - **Outcome:** the resulting code is identical to the previous one. The original history is kept in the local tag `history-original`, without the private key.
 
+## Node
+
+### Binary package
+
+- **What:** created the `rustchain` binary with the `generate-keypair` command. The earlier binary draft and its sample `config/` directory were removed together with the consensus drafts.
+- **Why / evidence:** students meet the binary for the first time in the node session, and the history should introduce each part when the course reaches it.
+- **Outcome:** the binary is rebuilt step by step in the following commits.
+
 ## Network
 
 ### Network draft removed
