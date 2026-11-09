@@ -128,6 +128,12 @@
 - **Why / evidence:** the block hash covers fields encoded as bytes, so it does not depend on how the JSON is formatted.
 - **Outcome:** a decoded block equals the original and still passes `is_valid`.
 
+### libp2p node
+
+- **What:** added the `network` module with a libp2p swarm over TCP, Noise and Yamux, started by `rustchain run` from the `host`, `port` and `nodes` configuration fields. `nodes` now holds multiaddresses and is empty by default.
+- **Why / evidence:** Tokio runs in its own thread so that the blocking consensus thread and console stay as they are.
+- **Outcome:** a test connects two swarms on the loopback interface.
+
 ## Consensus
 
 ### Running flag set before the production thread starts

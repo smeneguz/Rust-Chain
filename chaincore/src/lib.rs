@@ -6,6 +6,7 @@ pub mod consensus;
 pub mod crypto;
 pub mod errors;
 pub mod mempool;
+pub mod network;
 pub mod transaction;
 
 static INIT: Once = Once::new();

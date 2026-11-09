@@ -10,6 +10,7 @@ use std::{
 use chaincore::{
     blockchain::Blockchain,
     consensus::{dummy_consensus::DummyConsensus, proof_of_authority::ProofOfAuthority, Consensus},
+    network::{start_network, NetworkSettings},
 };
 use clap::Parser;
 
@@ -44,6 +45,11 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         .lock()
         .unwrap()
         .restore_from(&directory.join("chain.jsonl"))?;
+
+    start_network(NetworkSettings {
+        listen_address: format!("/ip4/{}/tcp/{}", config.host, config.port),
+        peers: config.nodes.clone(),
+    });
 
     let mut consensus = Consensus::new();
 

@@ -1,9 +1,7 @@
 {
 	"port": 23101,
 	"host": "127.0.0.1",
-	"nodes": [
-		"127.0.0.1:23101"
-	],
+	"nodes": [],
 	"node_identity": {
 		"public": "",
 		"private": ""
