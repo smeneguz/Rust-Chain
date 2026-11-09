@@ -14,6 +14,7 @@ use crate::blockchain::Blockchain;
 pub mod consensus_algorithm;
 pub mod dummy_consensus;
 pub mod proof_of_authority;
+pub mod proof_of_work;
 
 pub struct Consensus {
     thread_handler: Option<JoinHandle<()>>,

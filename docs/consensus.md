@@ -33,3 +33,9 @@ A validator builds blocks with its local key and `BlockMetadata::PoA`. `verify_b
 A validator produces when three conditions hold: it has a local signing key, it is the expected validator for the next height, and at least `block_time` has passed since the timestamp of the last block. `wait` polls ten times per `block_time`. Blocks are produced even when the mempool is empty.
 
 The validator is paid with the fees of the transactions in its block, collected in a coinbase transaction placed first and built with `Transaction::coinbase`, whose hash includes the block index so that two coinbases with the same outputs stay distinct. A block whose transactions pay no fee has no coinbase. The engine mints nothing beyond the fees, so the amount in circulation is the one allocated by the genesis block.
+
+## Proof of Work
+
+A miner searches for a nonce such that the block hash starts with at least `difficulty` zero bits. Finding it takes many attempts on average, while checking it takes one hash. The difficulty and the nonce are part of the hashed metadata, and the block is signed only after the nonce has been found.
+
+`verify_block` checks that the block is well formed and that its hash satisfies the difficulty it declares.

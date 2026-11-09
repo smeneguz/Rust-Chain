@@ -301,3 +301,9 @@
 - **What:** added the `BlockMetadata::PoW` variant, with difficulty and nonce included in the block hash.
 - **Why / evidence:** the proof must be bound to the block, so changing the nonce has to change the hash.
 - **Outcome:** a test checks that two nonces produce different metadata hashes.
+
+### Mining
+
+- **What:** added `ProofOfWork`, which implements `ConsensusAlgorithm` by searching a nonce over a candidate block.
+- **Why / evidence:** the difficulty is counted in leading zero bits, so each step doubles the expected work. The hash is computed per attempt and the signature only at the end, because signing is far more expensive than hashing.
+- **Outcome:** tests mine a block at low difficulty and reject blocks without enough work.

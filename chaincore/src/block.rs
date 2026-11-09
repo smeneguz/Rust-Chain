@@ -40,7 +40,7 @@ pub struct Block {
 }
 
 impl Block {
-    fn create_hash(
+    pub(crate) fn create_hash(
         index: u32,
         previous_block_hash: Hash,
         transactions: &[Transaction],
@@ -212,7 +212,7 @@ impl Block {
         )
     }
 
-    fn with_timestamp(
+    pub(crate) fn with_timestamp(
         index: u32,
         previous_block_hash: Hash,
         transactions: Vec<Transaction>,
