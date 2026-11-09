@@ -3,6 +3,7 @@ use std::sync::Once;
 pub mod block;
 pub mod blockchain;
 pub mod crypto;
+pub mod errors;
 pub mod transaction;
 
 static INIT: Once = Once::new();

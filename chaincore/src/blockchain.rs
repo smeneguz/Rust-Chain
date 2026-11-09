@@ -1,1 +1,165 @@
+use std::collections::HashMap;
+
+use log::{debug, info, warn};
+
+use crate::{block::Block, crypto::Hash, errors::BlockValidationError};
+
 pub mod utxo_ref;
+
+pub struct Blockchain {
+    id: String,
+    blocks: Vec<Block>,
+    block_by_hash: HashMap<Hash, usize>,
+}
+
+impl Blockchain {
+    pub fn get_id(&self) -> &str {
+        return &self.id;
+    }
+
+    pub fn validate_block(&self, block: &Block) -> bool {
+        // Check for block validity in isolation
+        if !block.is_valid() {
+            return false;
+        }
+
+        true
+    }
+
+    pub fn get_previous_block<'a>(
+        &'a self,
+        block: &'a Block,
+    ) -> Result<&'a Block, BlockValidationError<'a>> {
+        self.block_by_hash
+            .get(&block.previous_block_hash)
+            .map(|&i| &self.blocks[i])
+            .ok_or(BlockValidationError::InvalidBlock(block))
+    }
+
+    pub fn is_valid_genesis_block(&self, block: &Block) -> bool {
+        if !block.is_genesis_block() {
+            return false;
+        }
+
+        self.blocks.is_empty() || self.blocks.first().unwrap().hash == block.hash
+    }
+
+    pub fn has_valid_parent_block(&self, block: &Block) -> bool {
+        if block.is_genesis_block() {
+            return self.is_valid_genesis_block(block);
+        }
+
+        self.get_previous_block(block).is_ok()
+    }
+
+    pub fn check_block_index(&self, block: &Block) -> bool {
+        if block.is_genesis_block() {
+            return self.is_valid_genesis_block(block);
+        }
+
+        match self.get_previous_block(block) {
+            Ok(previous_block) => previous_block.index == block.index - 1,
+            Err(_) => false,
+        }
+    }
+
+    pub fn get_block_with_index(&self, index: u32) -> Result<&Block, BlockValidationError> {
+        self.blocks
+            .iter()
+            .find(|b| b.index == index)
+            .ok_or(BlockValidationError::InvalidBlockIndex(index))
+    }
+
+    pub fn add_block(&mut self, block: Block) -> bool {
+        debug!("Adding block with hash {}", block.print_hash());
+
+        if !self.validate_block(&block) {
+            warn!("Block with hash {} is not valid!", block.print_hash());
+
+            return false;
+        }
+
+        if self.get_block_with_index(block.index).is_ok() {
+            debug!(
+                "Block with index {} already exists, discarding block {}",
+                block.index,
+                block.print_hash()
+            );
+
+            return false;
+        }
+
+        if !self.is_initialized() && block.index > 0 {
+            return false;
+        }
+
+        if self.is_initialized() && block.index != self.current_index() + 1 {
+            return false;
+        }
+
+        if !self.has_valid_parent_block(&block) {
+            warn!(
+                "Block {} has an invalid parent {}",
+                block.print_hash(),
+                block.print_previous_block_hash()
+            );
+            return false;
+        }
+
+        if !self.check_block_index(&block) {
+            warn!(
+                "Block {} has invalid index {}",
+                block.print_hash(),
+                block.index
+            );
+            return false;
+        }
+
+        self.block_by_hash.insert(block.hash, self.blocks.len());
+        self.blocks.push(block);
+
+        info!(
+            "Block {} added correctly at index {}",
+            self.get_current_block().print_hash(),
+            self.current_index()
+        );
+
+        true
+    }
+
+    pub fn is_initialized(&self) -> bool {
+        self.blocks.len() > 0
+    }
+
+    pub fn get_current_block(&self) -> &Block {
+        self.blocks
+            .iter()
+            .find(|x| x.index == self.current_index())
+            .unwrap()
+    }
+
+    pub fn current_index(&self) -> u32 {
+        self.blocks.iter().map(|b| b.index).max().unwrap_or(0)
+    }
+
+    pub fn new(id: &str) -> Self {
+        info!("Creating new blockchain...");
+
+        Blockchain {
+            id: String::from(id),
+            blocks: vec![],
+            block_by_hash: HashMap::new(),
+        }
+    }
+
+    pub fn from_genesis(id: &str, genesis: Block) -> Self {
+        let mut blockchain = Self::new(id);
+
+        blockchain.add_block(genesis);
+
+        blockchain
+    }
+}
+
+#[cfg(test)]
+mod tests;
