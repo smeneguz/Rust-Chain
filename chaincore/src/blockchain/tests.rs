@@ -120,7 +120,7 @@ fn adds_multiple_blocks() {
     blockchain.add_block(Block::new(
         1,
         blockchain.get_block_with_index(0).unwrap().hash,
-        vec![Transaction::new(vec![], vec![])],
+        vec![],
         BlockMetadata::None,
         &key_pair.public_key,
         &key_pair.private_key,
@@ -141,7 +141,7 @@ fn adds_blocks_out_of_order_and_cleans_up() {
     let block1 = Block::new(
         1,
         block0.hash,
-        vec![Transaction::new(vec![], vec![])],
+        vec![],
         BlockMetadata::None,
         &key_pair.public_key,
         &key_pair.private_key,
@@ -149,7 +149,7 @@ fn adds_blocks_out_of_order_and_cleans_up() {
     let block2 = Block::new(
         2,
         block1.hash,
-        vec![Transaction::new(vec![], vec![])],
+        vec![],
         BlockMetadata::None,
         &key_pair.public_key,
         &key_pair.private_key,
@@ -157,7 +157,7 @@ fn adds_blocks_out_of_order_and_cleans_up() {
     let block2bis = Block::new(
         2,
         block1.hash,
-        vec![Transaction::new(vec![], vec![])],
+        vec![],
         BlockMetadata::None,
         &key_pair.public_key,
         &key_pair.private_key,
@@ -165,7 +165,7 @@ fn adds_blocks_out_of_order_and_cleans_up() {
     let block2tris = Block::new(
         2,
         block1.hash,
-        vec![Transaction::new(vec![], vec![])],
+        vec![],
         BlockMetadata::None,
         &key_pair.public_key,
         &key_pair.private_key,
@@ -173,7 +173,7 @@ fn adds_blocks_out_of_order_and_cleans_up() {
     let block3wrong = Block::new(
         3,
         block0.hash,
-        vec![Transaction::new(vec![], vec![])],
+        vec![],
         BlockMetadata::None,
         &key_pair.public_key,
         &key_pair.private_key,
@@ -528,4 +528,55 @@ fn keeps_a_future_block_that_spends_an_output_of_a_missing_block() {
 
     assert!(chain.add_block(first));
     assert_eq!(chain.current_index(), 2);
+}
+
+fn create_transfer_with_fee(chain: &Blockchain, owner: &KeyPair) -> Transaction {
+    spend_genesis(chain, owner, owner, vec![pay(owner, 95)])
+}
+
+#[test]
+fn rejects_a_coinbase_larger_than_the_fees() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let coinbase = Transaction::coinbase(1, vec![pay(&owner, 1000)]);
+    let block = create_block(&chain, vec![coinbase], &owner);
+
+    assert!(!chain.add_block(block));
+}
+
+#[test]
+fn rejects_a_coinbase_that_is_not_the_first_transaction() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let transfer = create_transfer_with_fee(&chain, &owner);
+    let coinbase = Transaction::coinbase(1, vec![pay(&owner, 5)]);
+    let block = create_block(&chain, vec![transfer, coinbase], &owner);
+
+    assert!(!chain.add_block(block));
+}
+
+#[test]
+fn rejects_a_coinbase_for_another_block() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let transfer = create_transfer_with_fee(&chain, &owner);
+    let coinbase = Transaction::coinbase(7, vec![pay(&owner, 5)]);
+    let block = create_block(&chain, vec![coinbase, transfer], &owner);
+
+    assert!(!chain.add_block(block));
+}
+
+#[test]
+fn accepts_a_coinbase_equal_to_the_fees() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let transfer = create_transfer_with_fee(&chain, &owner);
+    let coinbase = Transaction::coinbase(1, vec![pay(&owner, 5)]);
+    let block = create_block(&chain, vec![coinbase, transfer], &owner);
+
+    assert!(chain.add_block(block));
 }

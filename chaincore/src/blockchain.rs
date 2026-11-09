@@ -66,10 +66,40 @@ impl Blockchain {
             return false;
         }
 
+        if !self.check_block_coinbase(block) {
+            return false;
+        }
+
         block
             .transactions
             .iter()
             .all(|tx| self.has_authorized_inputs(tx))
+    }
+
+    pub fn check_block_coinbase(&self, block: &Block) -> bool {
+        if block.is_genesis_block() {
+            return true;
+        }
+
+        let position = block.transactions.iter().position(|tx| tx.is_coinbase_tx());
+
+        let Some(position) = position else {
+            return true;
+        };
+
+        let coinbase = &block.transactions[position];
+
+        if position != 0 || coinbase.coinbase_block_index != Some(block.index) {
+            return false;
+        }
+
+        match (
+            coinbase.get_output_total(),
+            self.calculate_block_fees(block),
+        ) {
+            (Some(total), Ok(fees)) => total <= fees,
+            _ => false,
+        }
     }
 
     pub fn has_authorized_inputs(&self, tx: &Transaction) -> bool {

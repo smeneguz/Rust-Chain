@@ -287,3 +287,9 @@
 - **What:** `Blockchain::add_block` checks the rules that depend on the chain only when the block can be attached.
 - **Why / evidence:** a block ahead of the chain was validated against the current outputs, so it was discarded if it spent an output created by a block not received yet.
 - **Outcome:** the block stays pending and is attached when the missing block arrives.
+
+### Coinbase rules
+
+- **What:** `Blockchain::check_block_coinbase` checks position, height and amount of the coinbase.
+- **Why / evidence:** a producer could pay itself any amount, so the supply was not bounded by the genesis block.
+- **Outcome:** a coinbase above the fees, out of place or built for another height is rejected, and one equal to the fees is accepted.

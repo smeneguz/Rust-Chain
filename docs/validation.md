@@ -21,3 +21,5 @@ The hash of a block is recomputed, and its signature must match the declared aut
 A node running Proof of Authority applies the engine's `verify_block` to every block except the genesis block, including those obtained during synchronization.
 
 A block ahead of the chain only needs to be well formed to be kept as pending. The rules that depend on the chain are applied when it can be attached.
+
+Outside the genesis block, a coinbase must be the first transaction, must name the height of its block, and cannot pay more than the fees of the block.
