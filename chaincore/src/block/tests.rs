@@ -131,3 +131,19 @@ fn proof_of_work_metadata_changes_with_the_nonce() {
 
     assert_ne!(first.hash(), second.hash());
 }
+
+#[test]
+fn each_difficulty_bit_doubles_the_work() {
+    let work = |difficulty| {
+        BlockMetadata::PoW {
+            difficulty,
+            nonce: 0,
+        }
+        .work()
+    };
+
+    assert_eq!(work(8), 256);
+    assert_eq!(work(9), 512);
+    assert_eq!(work(200), u128::MAX);
+    assert_eq!(BlockMetadata::PoA.work(), 0);
+}

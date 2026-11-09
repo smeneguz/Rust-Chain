@@ -331,3 +331,11 @@
 - **What:** `ProofOfWork::expected_difficulty` recomputes the difficulty every `adjustment_interval` blocks. `ConsensusAlgorithm::verify_block_in_chain` lets an engine check a block against the chain, and `BlockVerifier` receives the chain.
 - **Why / evidence:** a fixed difficulty cannot follow the hash power of the network. The rule must be deterministic and checkable from the chain alone, otherwise a miner could declare an easier target. The timestamp limits stop a miner from lowering the difficulty with invented times.
 - **Outcome:** tests cover the adjustment, the wrong difficulty and the far future timestamp.
+
+## Forks
+
+### Work of a block
+
+- **What:** added `BlockMetadata::work` and `Block::has_required_work`.
+- **Why / evidence:** two chains can only be compared by the effort spent on them, and the height says nothing about it once the difficulty varies.
+- **Outcome:** a test checks that each difficulty bit doubles the work.

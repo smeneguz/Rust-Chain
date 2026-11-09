@@ -208,11 +208,9 @@ impl ConsensusAlgorithm for ProofOfWork {
     }
 
     fn verify_block(&self, block: &Block) -> bool {
-        let BlockMetadata::PoW { difficulty, .. } = block.metadata else {
-            return false;
-        };
-
-        block.is_valid() && leading_zero_bits(block.hash.as_bytes()) >= difficulty
+        matches!(block.metadata, BlockMetadata::PoW { .. })
+            && block.is_valid()
+            && block.has_required_work()
     }
 
     fn verify_block_in_chain(&self, blockchain: &Blockchain, block: &Block) -> bool {

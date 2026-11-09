@@ -49,3 +49,5 @@ Every `adjustment_interval` blocks the difficulty is recomputed from the timesta
 `verify_block_in_chain` checks that the declared difficulty is the expected one, and that the timestamp is not older than the previous block nor more than `MAX_FUTURE_DRIFT_MS` in the future, because timestamps are what the adjustment relies on.
 
 With more than one miner two blocks can be found at the same height. A node keeps the one it added first and refuses the descendants of the other, so two miners can remain on different chains.
+
+The work of a block is `2^difficulty`, the number of attempts expected to find it. Blocks of the other engines have no work.

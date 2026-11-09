@@ -14,6 +14,15 @@ pub enum BlockMetadata {
 }
 
 impl BlockMetadata {
+    pub fn work(&self) -> u128 {
+        match self {
+            BlockMetadata::PoW { difficulty, .. } => {
+                1u128.checked_shl(*difficulty).unwrap_or(u128::MAX)
+            }
+            BlockMetadata::None | BlockMetadata::PoA => 0,
+        }
+    }
+
     pub fn hash(&self) -> Hash {
         match self {
             BlockMetadata::None | BlockMetadata::PoA => Hash::zero(),

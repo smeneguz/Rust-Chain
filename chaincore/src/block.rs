@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     blockchain::utxo_ref::UtxoRef,
+    consensus::proof_of_work::leading_zero_bits,
     crypto::{
         backends::ActiveCryptoBackend,
         crypto_backend::{CryptoBackend, CryptoKey},
@@ -153,6 +154,15 @@ impl Block {
         }
 
         return true;
+    }
+
+    pub fn has_required_work(&self) -> bool {
+        match self.metadata {
+            BlockMetadata::PoW { difficulty, .. } => {
+                leading_zero_bits(self.hash.as_bytes()) >= difficulty
+            }
+            BlockMetadata::None | BlockMetadata::PoA => true,
+        }
     }
 
     pub fn is_genesis_block(&self) -> bool {
