@@ -1,0 +1,68 @@
+use crate::{
+    block::block_metadata::BlockMetadata,
+    crypto::{
+        backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, crypto_hasher::CryptoHash,
+        Hash,
+    },
+    transaction::{
+        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
+    },
+};
+
+use super::Block;
+
+#[test]
+fn create_block() {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+    let author = ActiveCryptoBackend::generate_keypair();
+
+    let output = TransactionOutput {
+        recipient: key_pair.public_key.clone(),
+        amount: 200,
+    };
+
+    let tx0 = Transaction::new(vec![], vec![output]);
+
+    let block1 = Block::new(
+        0,
+        Hash::zero(),
+        vec![tx0],
+        BlockMetadata::None,
+        &author.public_key,
+        &author.private_key,
+    );
+
+    assert_ne!(block1.hash, Hash::zero());
+    assert_eq!(block1.transactions.len(), 1);
+    assert!(block1.is_valid());
+
+    let input = TransactionInput::new(
+        block1.transactions[0].hash,
+        0,
+        &key_pair.public_key,
+        &key_pair.private_key,
+    );
+    let output1 = TransactionOutput {
+        recipient: author.public_key.clone(),
+        amount: 5,
+    };
+    let output2 = TransactionOutput {
+        recipient: key_pair.public_key.clone(),
+        amount: 195,
+    };
+
+    let tx1 = Transaction::new(vec![input], vec![output1, output2]);
+    let block2 = Block::new(
+        1,
+        block1.hash,
+        vec![tx1],
+        BlockMetadata::None,
+        &author.public_key,
+        &author.private_key,
+    );
+
+    assert_ne!(block2.hash, block1.hash);
+    assert_eq!(block2.previous_block_hash, block1.hash);
+    assert_eq!(block2.transactions.len(), 1);
+    assert!(block2.is_valid());
+}

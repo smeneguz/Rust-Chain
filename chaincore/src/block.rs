@@ -1,0 +1,198 @@
+use std::{
+    collections::HashSet,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+use block_metadata::BlockMetadata;
+
+use crate::{
+    blockchain::utxo_ref::UtxoRef,
+    crypto::{
+        backends::ActiveCryptoBackend,
+        crypto_backend::{CryptoBackend, CryptoKey},
+        crypto_hasher::{CryptoHash, CryptoHasher},
+        hashers::ActiveCryptoHasher,
+        Hash, PrivateKey, PublicKey, Signature,
+    },
+    transaction::Transaction,
+};
+
+pub mod block_metadata;
+
+pub const MAX_TRANSACTIONS_PER_BLOCK: usize = 1024;
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Block {
+    pub index: u32,
+    pub hash: Hash,
+    pub previous_block_hash: Hash,
+    pub timestamp: u128,
+    pub transactions: Vec<Transaction>,
+    pub author: PublicKey,
+    pub signature: Signature,
+    pub metadata: BlockMetadata,
+}
+
+impl Block {
+    fn create_hash(
+        index: u32,
+        previous_block_hash: Hash,
+        transactions: &[Transaction],
+        timestamp: u128,
+        author: &PublicKey,
+        metadata: &BlockMetadata,
+    ) -> Hash {
+        let mut hasher = ActiveCryptoHasher::new();
+
+        hasher.update(&index.to_le_bytes());
+        hasher.update(&previous_block_hash.as_bytes());
+        hasher.update(&timestamp.to_le_bytes());
+        hasher.update(&author.to_bytes());
+        hasher.update(&metadata.hash().as_bytes());
+
+        for tx in transactions {
+            hasher.update(&tx.hash.as_bytes());
+        }
+
+        hasher.finalize()
+    }
+
+    fn hash(&self) -> Hash {
+        Self::create_hash(
+            self.index,
+            self.previous_block_hash,
+            &self.transactions,
+            self.timestamp,
+            &self.author,
+            &self.metadata,
+        )
+    }
+
+    fn is_hash_valid(&self) -> bool {
+        self.hash == Self::hash(self)
+    }
+
+    fn has_no_duplicate_transactions(&self) -> bool {
+        let mut seen = HashSet::new();
+        for tx in &self.transactions {
+            if !seen.insert(tx.hash) {
+                return false;
+            }
+        }
+
+        true
+    }
+
+    fn has_no_duplicate_inputs(&self) -> bool {
+        let mut seen = HashSet::new();
+        for tx in &self.transactions {
+            for input in &tx.inputs {
+                if !seen.insert(UtxoRef {
+                    output_index: input.output_index,
+                    transaction_hash: input.previous_tx_hash,
+                }) {
+                    return false;
+                }
+            }
+        }
+
+        true
+    }
+
+    fn has_multiple_coinbase_transactions(&self) -> bool {
+        self.transactions
+            .iter()
+            .filter(|tx| tx.is_coinbase_tx())
+            .count()
+            > 1
+    }
+
+    fn has_no_invalid_transactions(&self) -> bool {
+        for tx in &self.transactions {
+            if !tx.is_valid() {
+                return false;
+            }
+        }
+
+        if self.has_multiple_coinbase_transactions() {
+            return false;
+        }
+
+        return true;
+    }
+
+    pub fn is_valid(&self) -> bool {
+        if !self.is_hash_valid() {
+            return false;
+        }
+
+        if !self.has_no_invalid_transactions() {
+            return false;
+        }
+
+        if !self.has_no_duplicate_transactions() {
+            return false;
+        }
+
+        if !self.has_no_duplicate_inputs() {
+            return false;
+        }
+
+        return true;
+    }
+
+    pub fn is_genesis_block(&self) -> bool {
+        return self.index == 0 && self.previous_block_hash == Hash::zero();
+    }
+
+    pub fn get_coinbase_transaction(&self) -> Option<&Transaction> {
+        self.transactions.first().filter(|tx| tx.is_coinbase_tx())
+    }
+
+    pub fn print_hash(&self) -> String {
+        hex::encode(self.hash.as_bytes())
+    }
+
+    pub fn print_previous_block_hash(&self) -> String {
+        hex::encode(self.previous_block_hash.as_bytes())
+    }
+
+    pub fn new(
+        index: u32,
+        previous_block_hash: Hash,
+        transactions: Vec<Transaction>,
+        metadata: BlockMetadata,
+        author: &PublicKey,
+        private_key: &PrivateKey,
+    ) -> Self {
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+
+        let hash = Self::create_hash(
+            index,
+            previous_block_hash,
+            &transactions,
+            timestamp,
+            &author,
+            &metadata,
+        );
+
+        let signature = ActiveCryptoBackend::sign(&hash.as_bytes(), &private_key);
+
+        Block {
+            index,
+            hash,
+            timestamp,
+            previous_block_hash,
+            transactions,
+            author: author.clone(),
+            signature,
+            metadata,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
