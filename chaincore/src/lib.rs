@@ -1,6 +1,8 @@
 use std::sync::Once;
 
+pub mod blockchain;
 pub mod crypto;
+pub mod transaction;
 
 static INIT: Once = Once::new();
 
