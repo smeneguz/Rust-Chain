@@ -21,3 +21,7 @@ It produces a block at every check once the chain is initialized, so `wait` acts
 ## Consensus thread
 
 `Consensus` runs the cycle in a dedicated thread. `step` runs with the blockchain locked; the lock is released before `wait`. The running flag is set before the thread is spawned, so the thread cannot read a stale `false` and exit at once.
+
+## Proof of Authority
+
+Only the validators in the authorized set may produce blocks. The set is kept sorted by the bytes of each public key, so two nodes that know the same validators hold them in the same order, whatever order they learned them in.

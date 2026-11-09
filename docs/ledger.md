@@ -103,3 +103,9 @@
 - **What:** added `Consensus`, which runs an engine in a dedicated thread with `start_consensus` and `stop_consensus`.
 - **Why / evidence:** the cycle must repeat for the lifetime of the node without blocking its other activities.
 - **Outcome:** a test runs the dummy engine in its thread and sees a pending transaction confirmed.
+
+### Ordered validator set
+
+- **What:** added `ProofOfAuthority` with validators in a `Vec` sorted by public key bytes.
+- **Why / evidence:** `HashSet` iteration order is random per instance, and turn assignment needs an order every node agrees on.
+- **Outcome:** the order depends only on which validators are present.
