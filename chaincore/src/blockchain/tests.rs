@@ -502,3 +502,30 @@ fn rejects_a_block_refused_by_the_verifier() {
     assert!(!chain.add_block(block));
     assert_eq!(chain.current_index(), 0);
 }
+
+#[test]
+fn keeps_a_future_block_that_spends_an_output_of_a_missing_block() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+    let genesis_hash = chain.get_current_block().transactions[0].hash;
+
+    let first_spend = Transaction::transfer(&[(genesis_hash, 0)], &owner, vec![pay(&owner, 100)]);
+    let second_spend =
+        Transaction::transfer(&[(first_spend.hash, 0)], &owner, vec![pay(&owner, 100)]);
+
+    let first = create_block(&chain, vec![first_spend], &owner);
+    let second = Block::new(
+        2,
+        first.hash,
+        vec![second_spend],
+        BlockMetadata::None,
+        &owner.public_key,
+        &owner.private_key,
+    );
+
+    assert!(chain.add_block(second));
+    assert_eq!(chain.pending_blocks_count(), 1);
+
+    assert!(chain.add_block(first));
+    assert_eq!(chain.current_index(), 2);
+}

@@ -19,3 +19,5 @@ The signature of an input covers the outputs of the transaction, so that changin
 The hash of a block is recomputed, and its signature must match the declared author.
 
 A node running Proof of Authority applies the engine's `verify_block` to every block except the genesis block, including those obtained during synchronization.
+
+A block ahead of the chain only needs to be well formed to be kept as pending. The rules that depend on the chain are applied when it can be attached.

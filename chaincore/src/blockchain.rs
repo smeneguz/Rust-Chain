@@ -287,7 +287,7 @@ impl Blockchain {
     pub fn add_block(&mut self, block: Block) -> bool {
         debug!("Adding block with hash {}", block.print_hash());
 
-        if !self.validate_block(&block) {
+        if !block.is_valid() {
             warn!("Block with hash {} is not valid!", block.print_hash());
 
             return false;
@@ -321,6 +321,12 @@ impl Blockchain {
             self.add_to_pending_blocks(block);
 
             return true;
+        }
+
+        if !self.validate_block(&block) {
+            warn!("Block with hash {} is not valid!", block.print_hash());
+
+            return false;
         }
 
         if !self.has_valid_parent_block(&block) {
