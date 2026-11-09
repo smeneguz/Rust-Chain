@@ -43,6 +43,16 @@ impl ProofOfAuthority {
     pub fn signers(&self) -> &[PublicKey] {
         &self.authorized_signers
     }
+
+    pub fn expected_signer(&self, block_index: u32) -> Option<&PublicKey> {
+        if self.authorized_signers.is_empty() {
+            return None;
+        }
+
+        let position = block_index as usize % self.authorized_signers.len();
+
+        self.authorized_signers.get(position)
+    }
 }
 
 #[cfg(test)]

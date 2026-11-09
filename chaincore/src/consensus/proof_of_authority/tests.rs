@@ -43,3 +43,31 @@ fn removes_a_signer() {
     assert!(!poa.is_signer_valid(&key_pair.public_key));
     assert!(!poa.remove_signer(key_pair.public_key.clone()));
 }
+
+#[test]
+fn has_no_expected_signer_without_validators() {
+    let poa = ProofOfAuthority::new();
+
+    assert_eq!(poa.expected_signer(1), None);
+}
+
+#[test]
+fn rotates_expected_signer_with_block_index() {
+    let a = ActiveCryptoBackend::generate_keypair();
+    let b = ActiveCryptoBackend::generate_keypair();
+    let c = ActiveCryptoBackend::generate_keypair();
+
+    let mut poa = ProofOfAuthority::new();
+    poa.add_signer(&a.public_key);
+    poa.add_signer(&b.public_key);
+    poa.add_signer(&c.public_key);
+
+    let signers = poa.signers().to_vec();
+
+    for index in 0..9u32 {
+        assert_eq!(
+            poa.expected_signer(index),
+            Some(&signers[index as usize % 3])
+        );
+    }
+}

@@ -109,3 +109,9 @@
 - **What:** added `ProofOfAuthority` with validators in a `Vec` sorted by public key bytes.
 - **Why / evidence:** `HashSet` iteration order is random per instance, and turn assignment needs an order every node agrees on.
 - **Outcome:** the order depends only on which validators are present.
+
+### Turn assignment by height
+
+- **What:** added `ProofOfAuthority::expected_signer`, a round robin over the sorted validators keyed by block index.
+- **Why / evidence:** the height is known to every node and needs no synchronised clock.
+- **Outcome:** the turn is a pure function, tested without running the engine.
