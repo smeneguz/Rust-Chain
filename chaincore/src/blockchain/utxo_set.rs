@@ -4,6 +4,7 @@ use log::debug;
 
 use crate::{
     block::Block,
+    crypto::PublicKey,
     errors::TxValidationError,
     transaction::{transaction_input::TransactionInput, transaction_output::TransactionOutput},
 };
@@ -48,6 +49,13 @@ impl UtxoSet {
         }
 
         self.utxos.insert(utxo_ref, Utxo::new(output));
+    }
+
+    pub fn unspent_for(&self, owner: &PublicKey) -> Vec<(&UtxoRef, &Utxo)> {
+        self.utxos
+            .iter()
+            .filter(|(_, utxo)| !utxo.is_spent() && utxo.output.recipient == *owner)
+            .collect()
     }
 
     pub fn get_utxo_for_input(&self, input: &TransactionInput) -> Result<&Utxo, TxValidationError> {

@@ -52,6 +52,12 @@
 - **Why / evidence:** every node must know the same validators before the chain starts.
 - **Outcome:** a node listed as a validator produces blocks from its configuration directory.
 
+### Balance of a public key
+
+- **What:** added `UtxoSet::unspent_for` and `Blockchain::get_balance`.
+- **Why / evidence:** the UTXO model stores no balances, so a balance is the sum of the unspent outputs of a key. Sending funds needs the same list.
+- **Outcome:** a test checks the balances before and after a block that spends an output.
+
 ## Network
 
 ### Network draft removed

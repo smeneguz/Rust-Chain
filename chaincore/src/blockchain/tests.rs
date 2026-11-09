@@ -1,9 +1,11 @@
 use crate::{
     block::{block_metadata::BlockMetadata, Block},
     crypto::crypto_hasher::CryptoHash,
-    crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, Hash},
+    crypto::{backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, Hash, KeyPair},
     init_test_logger,
-    transaction::{transaction_output::TransactionOutput, Transaction},
+    transaction::{
+        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
+    },
 };
 
 use super::Blockchain;
@@ -191,4 +193,66 @@ fn adds_blocks_out_of_order_and_cleans_up() {
 
     assert_eq!(blockchain.current_index(), 2);
     assert_eq!(blockchain.pending_blocks_count(), 0);
+}
+
+fn create_funded_chain(owner: &KeyPair) -> Blockchain {
+    Blockchain::from_genesis(
+        "test",
+        Block::new(
+            0,
+            Hash::zero(),
+            vec![Transaction::new(
+                vec![],
+                vec![TransactionOutput {
+                    amount: 100,
+                    recipient: owner.public_key.clone(),
+                }],
+            )],
+            BlockMetadata::None,
+            &owner.public_key,
+            &owner.private_key,
+        ),
+    )
+}
+
+#[test]
+fn balance_counts_only_the_unspent_outputs_of_the_owner() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    assert_eq!(chain.get_balance(&owner.public_key), 100);
+    assert_eq!(chain.get_balance(&other.public_key), 0);
+
+    let spend = Transaction::new(
+        vec![TransactionInput::new(
+            chain.get_current_block().transactions[0].hash,
+            0,
+            &owner.public_key,
+            &owner.private_key,
+        )],
+        vec![
+            TransactionOutput {
+                amount: 30,
+                recipient: other.public_key.clone(),
+            },
+            TransactionOutput {
+                amount: 70,
+                recipient: owner.public_key.clone(),
+            },
+        ],
+    );
+
+    let block = Block::new(
+        1,
+        chain.get_current_block().hash,
+        vec![spend],
+        BlockMetadata::None,
+        &owner.public_key,
+        &owner.private_key,
+    );
+
+    assert!(chain.add_block(block));
+    assert_eq!(chain.get_balance(&owner.public_key), 70);
+    assert_eq!(chain.get_balance(&other.public_key), 30);
 }

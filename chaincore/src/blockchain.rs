@@ -6,7 +6,7 @@ use utxo_set::UtxoSet;
 
 use crate::{
     block::Block,
-    crypto::Hash,
+    crypto::{Hash, PublicKey},
     errors::{BlockValidationError, TxValidationError},
     mempool::{mempool_entry::MempoolEntry, Mempool},
     transaction::{transaction_output::TransactionOutput, Transaction},
@@ -86,6 +86,14 @@ impl Blockchain {
         }
 
         true
+    }
+
+    pub fn get_balance(&self, owner: &PublicKey) -> u64 {
+        self.utxo_set
+            .unspent_for(owner)
+            .iter()
+            .map(|(_, utxo)| utxo.output.amount)
+            .sum()
     }
 
     pub fn get_transaction_totals(&self, tx: &Transaction) -> Result<Totals, TxValidationError> {
