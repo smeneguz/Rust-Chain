@@ -47,7 +47,8 @@ impl Transaction {
     }
 
     pub fn is_valid(&self) -> bool {
-        return self.has_no_duplicate_inputs();
+        self.hash == Self::create_hash(&self.inputs, &self.outputs, self.coinbase_block_index)
+            && self.has_no_duplicate_inputs()
     }
 
     pub fn get_output_total(&self) -> Option<u64> {

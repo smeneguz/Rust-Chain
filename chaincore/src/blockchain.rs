@@ -554,8 +554,12 @@ impl Blockchain {
             return false;
         }
 
-        self.mempool
-            .add_entry(MempoolEntry::new(tx, totals.calculate_fee()));
+        if !self
+            .mempool
+            .add_entry(MempoolEntry::new(tx, totals.calculate_fee()))
+        {
+            return false;
+        }
 
         debug!("Transaction {} added to mempool", tx_hash);
 

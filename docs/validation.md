@@ -9,3 +9,5 @@ Every input must spend an existing, unspent output. The public key in the input 
 The outputs of a transaction cannot exceed its inputs, and the mempool applies this rule on arrival, so that a block built from the mempool cannot be refused for it.
 
 Input and output totals use checked additions. A total that does not fit in a `u64` makes the transaction invalid.
+
+The hash of a transaction is recomputed from its content and must match the declared one.

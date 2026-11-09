@@ -451,3 +451,28 @@ fn rejects_a_transaction_whose_outputs_overflow() {
 
     assert!(!chain.add_transaction(overflow));
 }
+
+#[test]
+fn rejects_a_transaction_with_a_forged_hash() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let mut transaction = spend_genesis(&chain, &owner, &owner, vec![pay(&owner, 100)]);
+    transaction.hash = Hash::zero();
+
+    assert!(!chain.add_transaction(transaction));
+}
+
+#[test]
+fn rejects_a_block_whose_transaction_was_altered() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let thief = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let transaction = spend_genesis(&chain, &owner, &owner, vec![pay(&owner, 100)]);
+    let mut block = create_block(&chain, vec![transaction], &owner);
+    block.transactions[0].outputs[0].recipient = thief.public_key.clone();
+
+    assert!(!chain.add_block(block));
+    assert_eq!(chain.get_balance(&thief.public_key), 0);
+}

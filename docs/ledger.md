@@ -257,3 +257,9 @@
 - **What:** `Transaction::get_output_total` and `Totals::for_transaction` use checked additions and report an overflow as an error.
 - **Why / evidence:** two large outputs wrapped around to a small total in release builds, creating funds from nothing, and panicked in debug builds, stopping the receiving node.
 - **Outcome:** the transaction is rejected in both build profiles.
+
+### Recomputed transaction hash
+
+- **What:** `Transaction::is_valid` recomputes the hash, and `Blockchain::add_transaction` reports a refusal from the mempool.
+- **Why / evidence:** the block hash covers the hashes of its transactions and not their content, so the outputs inside a valid block could be replaced without invalidating it. The refusal of `Mempool::add_entry` was also ignored.
+- **Outcome:** an altered transaction is rejected, alone or inside a block.
