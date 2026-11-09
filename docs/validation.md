@@ -17,3 +17,5 @@ The signature of an input covers the outputs of the transaction, so that changin
 ## Blocks
 
 The hash of a block is recomputed, and its signature must match the declared author.
+
+A node running Proof of Authority applies the engine's `verify_block` to every block except the genesis block, including those obtained during synchronization.

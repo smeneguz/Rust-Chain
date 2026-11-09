@@ -16,7 +16,7 @@ It produces a block at every check once the chain is initialized, so `wait` acts
 
 `step` asks the engine `should_produce_block` and, on a positive answer, runs the shared `produce_block`: select transactions, `create_block`, `verify_block`, `add_block`.
 
-`verify_block` is applied to blocks the engine has just produced. `Blockchain::add_block` does not call it.
+`verify_block` is applied to blocks the engine has just produced. Received blocks go through the same rules when the node registers the engine with `Blockchain::set_block_verifier`, which the genesis block is exempt from.
 
 ## Consensus thread
 
@@ -28,7 +28,7 @@ Only the validators in the authorized set may produce blocks. The set is kept so
 
 The validator expected at a given height is `signers[block_index % signers.len()]`. The function depends only on the height and on the validator set, so every node computes the same answer without communicating.
 
-A validator builds blocks with its local key and `BlockMetadata::PoA`. `verify_block` checks that the author is an authorized validator and that the signature matches.
+A validator builds blocks with its local key and `BlockMetadata::PoA`. `verify_block` checks that the author is an authorized validator, that it is the expected validator for that height and that the signature matches.
 
 A validator produces when three conditions hold: it has a local signing key, it is the expected validator for the next height, and at least `block_time` has passed since the timestamp of the last block. `wait` polls ten times per `block_time`. Blocks are produced even when the mempool is empty.
 

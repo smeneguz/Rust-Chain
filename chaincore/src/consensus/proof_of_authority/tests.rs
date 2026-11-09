@@ -323,3 +323,27 @@ fn pays_every_block_when_the_fees_are_the_same() {
 
     assert_eq!(chain.get_balance(&validator.public_key), 10);
 }
+
+#[test]
+fn rejects_a_block_out_of_turn() {
+    let a = ActiveCryptoBackend::generate_keypair();
+    let b = ActiveCryptoBackend::generate_keypair();
+    let rules = create_validator(&[&a, &b], &a, BLOCK_TIME);
+
+    let out_of_turn = if rules.expected_signer(1) == Some(&a.public_key) {
+        &b
+    } else {
+        &a
+    };
+
+    let block = Block::new(
+        1,
+        Hash::zero(),
+        vec![],
+        BlockMetadata::PoA,
+        &out_of_turn.public_key,
+        &out_of_turn.private_key,
+    );
+
+    assert!(!rules.verify_block(&block));
+}

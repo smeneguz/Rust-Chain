@@ -9,7 +9,11 @@ use std::{
 
 use chaincore::{
     blockchain::Blockchain,
-    consensus::{dummy_consensus::DummyConsensus, proof_of_authority::ProofOfAuthority, Consensus},
+    consensus::{
+        consensus_algorithm::ConsensusAlgorithm, dummy_consensus::DummyConsensus,
+        proof_of_authority::ProofOfAuthority, Consensus,
+    },
+    crypto::KeyPair,
     network::{start_network, NetworkSettings, INITIAL_SYNC_TIMEOUT},
 };
 use clap::Parser;
@@ -29,6 +33,29 @@ pub struct Args {
     pub directory: String,
 }
 
+fn create_proof_of_authority(
+    settings: &ConsensusSettings,
+    key_pair: &KeyPair,
+) -> Result<Option<ProofOfAuthority>, Box<dyn Error>> {
+    let ConsensusSettings::Poa {
+        block_time,
+        validators,
+    } = settings
+    else {
+        return Ok(None);
+    };
+
+    let mut poa = ProofOfAuthority::new(Duration::from_millis(*block_time));
+
+    for validator in validators {
+        poa.add_signer(&parse_public_key(validator)?);
+    }
+
+    poa.set_signer(key_pair);
+
+    Ok(Some(poa))
+}
+
 fn start(args: &Args) -> Result<(), Box<dyn Error>> {
     let directory = Path::new(&args.directory);
 
@@ -40,6 +67,17 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
         &args.directory,
         genesis.block()?,
     )));
+
+    let poa = create_proof_of_authority(&genesis.consensus, &key_pair)?;
+
+    if let Some(poa) = &poa {
+        let rules = poa.clone();
+
+        blockchain
+            .lock()
+            .unwrap()
+            .set_block_verifier(Box::new(move |block| rules.verify_block(block)));
+    }
 
     blockchain
         .lock()
@@ -61,25 +99,13 @@ fn start(args: &Args) -> Result<(), Box<dyn Error>> {
 
     let mut consensus = Consensus::new();
 
-    match genesis.consensus {
-        ConsensusSettings::Dummy { wait } => consensus.start_consensus(
+    if let Some(poa) = poa {
+        consensus.start_consensus(poa, Arc::clone(&blockchain));
+    } else if let ConsensusSettings::Dummy { wait } = genesis.consensus {
+        consensus.start_consensus(
             DummyConsensus::new(key_pair.clone(), Duration::from_millis(wait)),
             Arc::clone(&blockchain),
-        ),
-        ConsensusSettings::Poa {
-            block_time,
-            validators,
-        } => {
-            let mut poa = ProofOfAuthority::new(Duration::from_millis(block_time));
-
-            for validator in &validators {
-                poa.add_signer(&parse_public_key(validator)?);
-            }
-
-            poa.set_signer(&key_pair);
-
-            consensus.start_consensus(poa, Arc::clone(&blockchain));
-        }
+        );
     }
 
     for line in io::stdin().lock().lines() {

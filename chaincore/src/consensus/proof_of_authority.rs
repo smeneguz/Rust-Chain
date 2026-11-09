@@ -25,6 +25,7 @@ pub mod error;
 
 const POLLS_PER_BLOCK_TIME: u32 = 10;
 
+#[derive(Clone)]
 pub struct ProofOfAuthority {
     authorized_signers: Vec<PublicKey>,
     signer: Option<KeyPair>,
@@ -75,6 +76,14 @@ impl ConsensusAlgorithm for ProofOfAuthority {
         if !self.is_signer_valid(public_key) {
             warn!(
                 "Block {} was signed by an invalid author",
+                block.print_hash()
+            );
+            return false;
+        }
+
+        if self.expected_signer(block.index) != Some(public_key) {
+            warn!(
+                "Block {} was signed by a validator out of turn",
                 block.print_hash()
             );
             return false;

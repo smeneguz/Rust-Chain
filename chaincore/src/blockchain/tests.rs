@@ -490,3 +490,15 @@ fn rejects_a_transaction_with_altered_outputs() {
 
     assert!(!chain.add_transaction(Transaction::new(transfer.inputs, outputs)));
 }
+
+#[test]
+fn rejects_a_block_refused_by_the_verifier() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+    chain.set_block_verifier(Box::new(|_| false));
+
+    let block = create_block(&chain, vec![], &owner);
+
+    assert!(!chain.add_block(block));
+    assert_eq!(chain.current_index(), 0);
+}

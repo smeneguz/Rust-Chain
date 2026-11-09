@@ -25,6 +25,8 @@ pub mod utxo_set;
 
 const MAX_PENDING_BLOCKS_PER_HASH: usize = 32;
 
+pub type BlockVerifier = Box<dyn Fn(&Block) -> bool + Send>;
+
 pub struct Blockchain {
     id: String,
     store: Option<BlockStore>,
@@ -33,9 +35,14 @@ pub struct Blockchain {
     blocks: Vec<Block>,
     block_by_hash: HashMap<Hash, usize>,
     pending_blocks: HashMap<Hash, HashSet<Block>>,
+    block_verifier: Option<BlockVerifier>,
 }
 
 impl Blockchain {
+    pub fn set_block_verifier(&mut self, verifier: BlockVerifier) {
+        self.block_verifier = Some(verifier);
+    }
+
     pub fn get_id(&self) -> &str {
         return &self.id;
     }
@@ -43,6 +50,10 @@ impl Blockchain {
     pub fn validate_block(&self, block: &Block) -> bool {
         // Check for block validity in isolation
         if !block.is_valid() {
+            return false;
+        }
+
+        if !block.is_genesis_block() && !self.is_accepted_by_verifier(block) {
             return false;
         }
 
@@ -71,6 +82,13 @@ impl Blockchain {
                 }
                 Err(_) => false,
             })
+    }
+
+    fn is_accepted_by_verifier(&self, block: &Block) -> bool {
+        match &self.block_verifier {
+            Some(verifier) => verifier(block),
+            None => true,
+        }
     }
 
     pub fn get_outputs_for_transaction_inputs(
@@ -571,6 +589,7 @@ impl Blockchain {
             blocks: vec![],
             block_by_hash: HashMap::new(),
             pending_blocks: HashMap::new(),
+            block_verifier: None,
         }
     }
 

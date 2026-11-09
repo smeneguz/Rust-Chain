@@ -275,3 +275,9 @@
 - **What:** `Block::is_valid` verifies the signature against the author.
 - **Why / evidence:** any client could publish a block naming someone else as its author.
 - **Outcome:** a block signed with a different key is rejected.
+
+### Consensus rules on received blocks
+
+- **What:** `ProofOfAuthority::verify_block` checks the turn, and `Blockchain::set_block_verifier` applies the engine's rules in `validate_block`. `run` registers the verifier before starting the network.
+- **Why / evidence:** the rules ran only on blocks the node produced itself, so any client could publish blocks without being a validator. The verifier is set before the network starts so that synchronized blocks are covered too.
+- **Outcome:** blocks from unknown authors or out of turn are rejected.
