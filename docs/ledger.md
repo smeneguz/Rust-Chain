@@ -70,6 +70,12 @@
 - **Why / evidence:** nodes do not talk to each other yet, so the terminal is the only way to reach a running node. The main thread was idle and the chain was already behind a mutex.
 - **Outcome:** tests call `execute` directly, without starting a node. A line that cannot be read is reported and the console keeps reading.
 
+### Transfers from the console
+
+- **What:** added the `send` console command, which calls `Blockchain::create_transfer` and `Blockchain::add_transaction`.
+- **Why / evidence:** blocks need transactions, and until now no running node could receive one.
+- **Outcome:** the mempool fills from the terminal and the next block includes the transfer.
+
 ## Network
 
 ### Network draft removed

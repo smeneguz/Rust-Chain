@@ -64,3 +64,35 @@ fn shows_the_usage_for_an_unknown_command() {
 
     assert!(execute("unknown", &chain, &identity).starts_with("Available commands:"));
 }
+
+#[test]
+fn adds_a_transfer_to_the_mempool() {
+    let identity = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let chain = create_funded_chain(&identity);
+    let line = format!("send {} 30 5", hex::encode(other.public_key.to_bytes()));
+
+    assert!(execute(&line, &chain, &identity).ends_with("added to the mempool"));
+    assert_eq!(chain.lock().unwrap().get_mempool_length(), 1);
+}
+
+#[test]
+fn reports_insufficient_funds() {
+    let identity = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let chain = create_funded_chain(&identity);
+    let line = format!("send {} 500 5", hex::encode(other.public_key.to_bytes()));
+
+    assert!(execute(&line, &chain, &identity).contains("insufficient funds"));
+    assert_eq!(chain.lock().unwrap().get_mempool_length(), 0);
+}
+
+#[test]
+fn reports_an_invalid_amount() {
+    let identity = ActiveCryptoBackend::generate_keypair();
+    let other = ActiveCryptoBackend::generate_keypair();
+    let chain = create_funded_chain(&identity);
+    let line = format!("send {} many 5", hex::encode(other.public_key.to_bytes()));
+
+    assert!(execute(&line, &chain, &identity).starts_with("Error:"));
+}

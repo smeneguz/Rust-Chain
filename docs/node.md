@@ -25,3 +25,5 @@ The Proof of Authority engine is selected with `"engine": "poa"`. Its configurat
 While the node runs, the main thread reads commands from standard input and shares the chain with the consensus thread through the same mutex. If standard input closes, the node keeps running.
 
 `balance` prints the balance of the node identity, and `balance <public key>` the balance of any key.
+
+`send <public key> <amount> <fee>` builds a transfer from the outputs of the node identity and adds it to the mempool. The amounts move when a block includes the transaction. Any excess over `amount + fee` returns to the sender as change.
