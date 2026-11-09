@@ -426,3 +426,13 @@ fn rejects_a_block_spending_the_output_of_another_key() {
     assert!(!chain.add_block(block));
     assert_eq!(chain.current_index(), 0);
 }
+
+#[test]
+fn rejects_a_transaction_spending_more_than_its_inputs() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+
+    let overspend = spend_genesis(&chain, &owner, &owner, vec![pay(&owner, 150)]);
+
+    assert!(!chain.add_transaction(overspend));
+}

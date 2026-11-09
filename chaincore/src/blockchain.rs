@@ -530,6 +530,14 @@ impl Blockchain {
         let tx_hash = tx.print_hash();
         debug!("Received transaction {}", tx_hash);
 
+        if !totals.is_valid() {
+            warn!(
+                "Transaction {} discarded because it spends more than its inputs",
+                tx_hash
+            );
+            return false;
+        }
+
         if !self.check_transaction(&tx) {
             return false;
         }

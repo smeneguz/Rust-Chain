@@ -245,3 +245,9 @@
 - **What:** `Blockchain::has_authorized_inputs` checks that the key in each input owns the output and that the signature is valid, for mempool transactions and for blocks.
 - **Why / evidence:** nothing compared the input key with the output recipient or verified the signature, so any client could spend any output. Tests reproduced the theft before the check existed.
 - **Outcome:** both forms of theft are rejected, in the mempool and in blocks.
+
+### Overspending transactions in the mempool
+
+- **What:** `Blockchain::add_transaction` rejects a transaction whose outputs exceed its inputs.
+- **Why / evidence:** the check existed only for blocks. The transaction entered the mempool with fee zero, every block that included it was refused, and it stayed there, halting the chain.
+- **Outcome:** the transaction no longer reaches the mempool.
