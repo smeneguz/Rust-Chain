@@ -35,3 +35,9 @@
 - **What:** added the `ConsensusAlgorithm` trait with a default transaction selection.
 - **Why / evidence:** selection is at the discretion of the node and does not depend on the algorithm.
 - **Outcome:** first building block of the consensus module.
+
+### Block construction and dummy engine
+
+- **What:** added `create_block` and an associated error type to the trait, and the `DummyConsensus` engine.
+- **Why / evidence:** a rule-free engine lets the shared operations be built before any real algorithm.
+- **Outcome:** blocks are built with `BlockMetadata::None` and signed with a generated key pair.

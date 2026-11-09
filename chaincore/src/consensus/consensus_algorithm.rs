@@ -1,9 +1,21 @@
 use crate::{
-    block::MAX_TRANSACTIONS_PER_BLOCK,
+    block::{Block, MAX_TRANSACTIONS_PER_BLOCK},
+    crypto::Hash,
     mempool::{mempool_entry::MempoolEntry, Mempool},
 };
 
+pub trait ConsensusAlgorithmError {}
+
 pub trait ConsensusAlgorithm: Send + 'static {
+    type Error: ConsensusAlgorithmError;
+
+    fn create_block(
+        &self,
+        index: u32,
+        previous_block_hash: Hash,
+        mempool_entries: Vec<MempoolEntry>,
+    ) -> Result<Block, Self::Error>;
+
     fn select_mempool_entries_for_block(&self, mempool: &Mempool) -> Vec<MempoolEntry> {
         let mut entries = mempool.get_pending_entries();
 

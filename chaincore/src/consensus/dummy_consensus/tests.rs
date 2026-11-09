@@ -1,0 +1,66 @@
+use crate::{
+    consensus::consensus_algorithm::ConsensusAlgorithm,
+    crypto::{
+        backends::ActiveCryptoBackend, crypto_backend::CryptoBackend, crypto_hasher::CryptoHash,
+        Hash,
+    },
+    mempool::{mempool_entry::MempoolEntry, Mempool},
+    transaction::{
+        transaction_input::TransactionInput, transaction_output::TransactionOutput, Transaction,
+    },
+};
+
+use super::DummyConsensus;
+
+fn create_entry(output_index: u32, fee: u64) -> MempoolEntry {
+    let key_pair = ActiveCryptoBackend::generate_keypair();
+
+    let tx = Transaction::new(
+        vec![TransactionInput::new(
+            Hash::zero(),
+            output_index,
+            &key_pair.public_key,
+            &key_pair.private_key,
+        )],
+        vec![TransactionOutput {
+            amount: 10,
+            recipient: key_pair.public_key.clone(),
+        }],
+    );
+
+    MempoolEntry::new(tx, fee)
+}
+
+#[test]
+fn selects_entries_by_descending_fee() {
+    let mut mempool = Mempool::new();
+    mempool.add_entry(create_entry(0, 1));
+    mempool.add_entry(create_entry(1, 3));
+    mempool.add_entry(create_entry(2, 2));
+
+    let consensus = DummyConsensus::new();
+    let fees: Vec<u64> = consensus
+        .select_mempool_entries_for_block(&mempool)
+        .iter()
+        .map(|entry| entry.fee)
+        .collect();
+
+    assert_eq!(fees, vec![3, 2, 1]);
+}
+
+#[test]
+fn creates_a_block_with_the_selected_transactions() {
+    let entry = create_entry(0, 1);
+    let tx_hash = entry.tx.hash;
+
+    let consensus = DummyConsensus::new();
+    let block = consensus
+        .create_block(1, Hash::zero(), vec![entry])
+        .ok()
+        .unwrap();
+
+    assert_eq!(block.index, 1);
+    assert_eq!(block.previous_block_hash, Hash::zero());
+    assert_eq!(block.transactions.len(), 1);
+    assert_eq!(block.transactions[0].hash, tx_hash);
+}
