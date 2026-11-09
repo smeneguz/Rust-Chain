@@ -8,7 +8,7 @@ use crate::{
     blockchain::Blockchain,
     crypto::{crypto_hasher::CryptoHash, Hash, KeyPair, PublicKey},
     mempool::mempool_entry::MempoolEntry,
-    transaction::Transaction,
+    transaction::{transaction_output::TransactionOutput, Transaction},
 };
 
 use super::consensus_algorithm::{ConsensusAlgorithm, ConsensusAlgorithmError};
@@ -23,6 +23,7 @@ impl ConsensusAlgorithmError for ProofOfWorkError {}
 #[derive(Clone, Copy)]
 pub struct ProofOfWorkSettings {
     pub initial_difficulty: u32,
+    pub block_reward: u64,
 }
 
 pub fn leading_zero_bits(bytes: &[u8]) -> u32 {
@@ -115,10 +116,21 @@ impl ProofOfWork {
         previous_block_hash: Hash,
         mempool_entries: Vec<MempoolEntry>,
     ) -> Candidate {
+        let fees: u64 = mempool_entries.iter().map(|entry| entry.fee).sum();
+        let mut transactions = vec![Transaction::coinbase(
+            index,
+            vec![TransactionOutput {
+                recipient: self.author.public_key.clone(),
+                amount: self.settings.block_reward + fees,
+            }],
+        )];
+
+        transactions.extend(mempool_entries.into_iter().map(|entry| entry.tx));
+
         Candidate {
             index,
             previous_block_hash,
-            transactions: mempool_entries.into_iter().map(|entry| entry.tx).collect(),
+            transactions,
             timestamp: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()

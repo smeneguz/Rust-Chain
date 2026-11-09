@@ -41,3 +41,5 @@ A miner searches for a nonce such that the block hash starts with at least `diff
 `verify_block` checks that the block is well formed and that its hash satisfies the difficulty it declares.
 
 `Consensus` holds the chain lock for the whole of a `step`, so `ProofOfWork::step` tries a limited number of nonces and keeps the candidate between steps. The console and the network can use the chain in between. A candidate built on a block that is no longer the tip is discarded.
+
+A miner is paid a fixed `block_reward` plus the fees of its block, in a coinbase that every block carries.

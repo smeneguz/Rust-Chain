@@ -580,3 +580,18 @@ fn accepts_a_coinbase_equal_to_the_fees() {
 
     assert!(chain.add_block(block));
 }
+
+#[test]
+fn limits_the_coinbase_to_the_reward_and_the_fees() {
+    let owner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&owner);
+    chain.set_block_reward(10);
+
+    let too_much = Transaction::coinbase(1, vec![pay(&owner, 11)]);
+    let block = create_block(&chain, vec![too_much], &owner);
+    assert!(!chain.add_block(block));
+
+    let allowed = Transaction::coinbase(1, vec![pay(&owner, 10)]);
+    let block = create_block(&chain, vec![allowed], &owner);
+    assert!(chain.add_block(block));
+}

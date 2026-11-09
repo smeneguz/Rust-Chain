@@ -14,11 +14,12 @@ use super::{leading_zero_bits, ProofOfWork, ProofOfWorkSettings};
 fn settings(difficulty: u32) -> ProofOfWorkSettings {
     ProofOfWorkSettings {
         initial_difficulty: difficulty,
+        block_reward: 50,
     }
 }
 
 fn create_funded_chain(owner: &KeyPair) -> Blockchain {
-    Blockchain::from_genesis(
+    let mut chain = Blockchain::from_genesis(
         "test",
         Block::genesis(
             vec![Transaction::new(
@@ -32,7 +33,11 @@ fn create_funded_chain(owner: &KeyPair) -> Blockchain {
             &owner.public_key,
             &owner.private_key,
         ),
-    )
+    );
+
+    chain.set_block_reward(50);
+
+    chain
 }
 
 #[test]
@@ -155,4 +160,23 @@ fn abandons_the_candidate_when_the_chain_advances() {
         pow.candidate.as_ref().unwrap().previous_block_hash,
         chain.get_current_block().hash
     );
+}
+
+#[test]
+fn pays_the_reward_and_the_fees_to_the_miner() {
+    let sender = ActiveCryptoBackend::generate_keypair();
+    let recipient = ActiveCryptoBackend::generate_keypair();
+    let miner = ActiveCryptoBackend::generate_keypair();
+    let mut chain = create_funded_chain(&sender);
+
+    let transfer = chain
+        .create_transfer(&sender, &recipient.public_key, 30, 5)
+        .unwrap();
+    assert!(chain.add_transaction(transfer));
+
+    let pow = ProofOfWork::new(miner.clone(), settings(8));
+    pow.produce_block(&mut chain);
+
+    assert_eq!(chain.get_balance(&miner.public_key), 55);
+    assert_eq!(chain.get_balance(&recipient.public_key), 30);
 }

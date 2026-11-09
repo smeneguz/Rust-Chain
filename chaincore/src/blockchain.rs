@@ -36,9 +36,14 @@ pub struct Blockchain {
     block_by_hash: HashMap<Hash, usize>,
     pending_blocks: HashMap<Hash, HashSet<Block>>,
     block_verifier: Option<BlockVerifier>,
+    block_reward: u64,
 }
 
 impl Blockchain {
+    pub fn set_block_reward(&mut self, block_reward: u64) {
+        self.block_reward = block_reward;
+    }
+
     pub fn set_block_verifier(&mut self, verifier: BlockVerifier) {
         self.block_verifier = Some(verifier);
     }
@@ -97,7 +102,9 @@ impl Blockchain {
             coinbase.get_output_total(),
             self.calculate_block_fees(block),
         ) {
-            (Some(total), Ok(fees)) => total <= fees,
+            (Some(total), Ok(fees)) => fees
+                .checked_add(self.block_reward)
+                .is_some_and(|limit| total <= limit),
             _ => false,
         }
     }
@@ -626,6 +633,7 @@ impl Blockchain {
             block_by_hash: HashMap::new(),
             pending_blocks: HashMap::new(),
             block_verifier: None,
+            block_reward: 0,
         }
     }
 

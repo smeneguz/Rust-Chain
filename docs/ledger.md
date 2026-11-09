@@ -313,3 +313,9 @@
 - **What:** `ProofOfWork` overrides `step` to try `ATTEMPTS_PER_STEP` nonces and keep the candidate between steps.
 - **Why / evidence:** mining inside `create_block` would hold the chain lock until a nonce is found, freezing the console and the network for the whole search. Working in batches also lets the miner notice a new tip, and stop when the node stops.
 - **Outcome:** tests check the bounded step, the eventual block and the abandoned candidate.
+
+### Block reward
+
+- **What:** the miner receives `block_reward` plus the fees, and `Blockchain::set_block_reward` raises the coinbase limit accordingly.
+- **Why / evidence:** in an open network mining has a real cost, and the reward pays for it and puts new funds into circulation. Proof of Authority keeps a reward of zero.
+- **Outcome:** tests check the miner balance and the coinbase limit.
