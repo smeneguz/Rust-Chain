@@ -1,0 +1,234 @@
+[
+  {
+    "numero": 1,
+    "titolo": "Introduzione a Rust",
+    "inizio": null,
+    "fine": null,
+    "file": [],
+    "esercizio": "Scrivi una funzione che calcoli il resto di un pagamento e prova valori diversi.",
+    "domanda": "Qual è la differenza tra espressione e istruzione?"
+  },
+  {
+    "numero": 2,
+    "titolo": "Ownership e strutture dati",
+    "inizio": null,
+    "fine": null,
+    "file": [],
+    "esercizio": "Crea una struct Wallet e una funzione che ne legga il nome senza prenderne possesso.",
+    "domanda": "Quando servono &T e &mut T?"
+  },
+  {
+    "numero": 3,
+    "titolo": "Enum, moduli e collezioni",
+    "inizio": null,
+    "fine": null,
+    "file": [],
+    "esercizio": "Modella un comando con un enum e conta le occorrenze di parole in una HashMap.",
+    "domanda": "Come rende esaustivo un comando il pattern matching?"
+  },
+  {
+    "numero": 4,
+    "titolo": "Errori, generics, trait e lifetime",
+    "inizio": null,
+    "fine": null,
+    "file": [],
+    "esercizio": "Definisci un trait e due implementazioni; propaga un errore con Result e ?.",
+    "domanda": "Che cosa garantisce un lifetime e che cosa non fa?"
+  },
+  {
+    "numero": 5,
+    "titolo": "Crittografia e transazioni",
+    "inizio": "27aeac5",
+    "fine": "07bdb14",
+    "file": [
+      "chaincore/src/crypto.rs",
+      "chaincore/src/transaction.rs"
+    ],
+    "esercizio": "Implementa hash, firme e transazioni seguendo gli esercizi delle slide.",
+    "domanda": "Perché un hash non equivale a una firma?"
+  },
+  {
+    "numero": 6,
+    "titolo": "Blocchi, mempool e creazione dei blocchi",
+    "inizio": "07bdb14",
+    "fine": "cae44c6",
+    "file": [
+      "chaincore/src/block.rs",
+      "chaincore/src/blockchain.rs",
+      "chaincore/src/mempool.rs"
+    ],
+    "esercizio": "Segui un output dalla creazione alla spesa; prova blocchi ricevuti fuori ordine.",
+    "domanda": "Perché la mempool non coincide con lo stato confermato?"
+  },
+  {
+    "numero": 7,
+    "titolo": "Parallelizzazione e Programmazione Asincrona in Rust",
+    "inizio": null,
+    "fine": null,
+    "file": [
+      "chaincore/src/consensus.rs",
+      "chaincore/src/network.rs"
+    ],
+    "esercizio": "In un progetto separato, condividi un contatore con Arc<Mutex<_>> e poi prova un task Tokio.",
+    "domanda": "Perché bloccare un thread e attendere un future sono operazioni diverse?"
+  },
+  {
+    "numero": 8,
+    "titolo": "Il consenso",
+    "inizio": "0de5de6",
+    "fine": "8d235dc",
+    "file": [
+      "chaincore/src/consensus.rs",
+      "chaincore/src/consensus/consensus_algorithm.rs"
+    ],
+    "esercizio": "Implementa il consenso dummy e il ciclo di produzione; osserva il lock della catena.",
+    "domanda": "Quali responsabilità appartengono al motore e quali al ciclo comune?"
+  },
+  {
+    "numero": 9,
+    "titolo": "Il binario e l'identità del nodo",
+    "inizio": "8d235dc",
+    "fine": "69837c2",
+    "file": [
+      "bin/src/main.rs",
+      "bin/src/commands/create_config.rs",
+      "bin/src/config/config.rs"
+    ],
+    "esercizio": "Genera una configurazione e ricostruisci la stessa identità al riavvio.",
+    "domanda": "Perché la chiave del nodo deve sopravvivere al processo?"
+  },
+  {
+    "numero": 10,
+    "titolo": "La genesi e la Proof of Authority",
+    "inizio": "69837c2",
+    "fine": "425331a",
+    "file": [
+      "bin/src/config/genesis.rs",
+      "chaincore/src/consensus/proof_of_authority.rs"
+    ],
+    "esercizio": "Crea una genesi identica per due nodi e ricava il validatore atteso a ogni altezza.",
+    "domanda": "Che cosa succede se due nodi ordinano diversamente i validatori?"
+  },
+  {
+    "numero": 11,
+    "titolo": "Il saldo, i trasferimenti e la console",
+    "inizio": "425331a",
+    "fine": "2671fd4",
+    "file": [
+      "chaincore/src/blockchain/utxo_set.rs",
+      "bin/src/commands/run/console.rs"
+    ],
+    "esercizio": "Calcola saldo, input selezionati e resto di un trasferimento prima di eseguirlo.",
+    "domanda": "Perché un UTXO va speso interamente?"
+  },
+  {
+    "numero": 12,
+    "titolo": "L'invio delle transazioni e la remunerazione dei validatori",
+    "inizio": "2671fd4",
+    "fine": "a24501e",
+    "file": [
+      "chaincore/src/mempool.rs",
+      "chaincore/src/transaction.rs",
+      "bin/src/commands/run/console.rs"
+    ],
+    "esercizio": "Invia un trasferimento e prova a riutilizzare subito lo stesso input; verifica le fee.",
+    "domanda": "Perché due coinbase con gli stessi importi devono avere hash distinti?"
+  },
+  {
+    "numero": 13,
+    "titolo": "La persistenza",
+    "inizio": "a24501e",
+    "fine": "4d40845",
+    "file": [
+      "chaincore/src/blockchain/block_store.rs"
+    ],
+    "esercizio": "Ferma e riavvia un nodo; in una copia del laboratorio prova una riga finale incompleta.",
+    "domanda": "Perché saldo e mempool hanno esigenze di persistenza diverse?"
+  },
+  {
+    "numero": 14,
+    "titolo": "La rete: libp2p, la connessione e le transazioni",
+    "inizio": "4d40845",
+    "fine": "ceda405",
+    "file": [
+      "chaincore/src/network/swarm.rs",
+      "chaincore/src/network/node.rs"
+    ],
+    "esercizio": "Collega due nodi e osserva la propagazione di una transazione.",
+    "domanda": "In cosa differiscono identità libp2p e identità che firma i blocchi?"
+  },
+  {
+    "numero": 15,
+    "titolo": "La rete: i blocchi e la sincronizzazione",
+    "inizio": "ceda405",
+    "fine": "a436c09",
+    "file": [
+      "chaincore/src/network/node.rs",
+      "bin/src/commands/run.rs"
+    ],
+    "esercizio": "Avvia un secondo nodo in ritardo e controlla che recuperi i blocchi mancanti.",
+    "domanda": "Perché un validatore deve sincronizzarsi prima di produrre?"
+  },
+  {
+    "numero": 16,
+    "titolo": "Gli attacchi alle transazioni",
+    "inizio": "a436c09",
+    "fine": "2822da1",
+    "file": [
+      "chaincore/src/blockchain.rs",
+      "chaincore/src/transaction/transaction_input.rs",
+      "chaincore/src/blockchain/totals.rs"
+    ],
+    "esercizio": "Riproduci con un test un output alterato e verifica dove viene rifiutato.",
+    "domanda": "Quali dati deve coprire la firma per impedire di cambiare destinatario?"
+  },
+  {
+    "numero": 17,
+    "titolo": "Gli attacchi ai blocchi",
+    "inizio": "2822da1",
+    "fine": "7c75c36",
+    "file": [
+      "chaincore/src/block.rs",
+      "chaincore/src/blockchain.rs",
+      "chaincore/src/consensus/proof_of_authority.rs"
+    ],
+    "esercizio": "Esamina i test su firma del blocco, turno del validatore e ricompensa eccessiva.",
+    "domanda": "Perché i blocchi ricevuti devono passare le stesse regole di quelli prodotti?"
+  },
+  {
+    "numero": 18,
+    "titolo": "La Proof of Work",
+    "inizio": "7c75c36",
+    "fine": "0fbadc0",
+    "file": [
+      "chaincore/src/consensus/proof_of_work.rs"
+    ],
+    "esercizio": "Prova il laboratorio PoW in una directory distinta e osserva nonce, reward e difficoltà.",
+    "domanda": "Perché il mining procede in passi brevi e come si regola la difficoltà?"
+  },
+  {
+    "numero": 19,
+    "titolo": "I fork e la scelta della catena",
+    "inizio": "0fbadc0",
+    "fine": "60224e5",
+    "file": [
+      "chaincore/src/blockchain/fork_tests.rs",
+      "chaincore/src/blockchain.rs"
+    ],
+    "esercizio": "Segui il test stays_on_a_shorter_chain_with_more_work e ricostruisci il rollback degli UTXO.",
+    "domanda": "Perché conta il lavoro cumulativo invece del numero di blocchi?"
+  },
+  {
+    "numero": 20,
+    "titolo": "Gli alberi di Merkle e il client leggero",
+    "inizio": "60224e5",
+    "fine": "c8eb75e",
+    "file": [
+      "chaincore/src/block/merkle.rs",
+      "chaincore/src/block/block_header.rs",
+      "chaincore/src/network/payment_proof.rs"
+    ],
+    "esercizio": "Dopo un trasferimento, chiedi verify al peer e segui il controllo della Merkle proof.",
+    "domanda": "Che cosa prova una Merkle proof e quali assunzioni restano sul peer?"
+  }
+]

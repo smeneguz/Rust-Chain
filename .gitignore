@@ -1,1 +1,6 @@
 /target
+
+# Laboratori, identità private e worktree personali
+/.studio/
+__pycache__/
+.DS_Store
