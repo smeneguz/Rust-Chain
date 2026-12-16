@@ -12,6 +12,8 @@ The fields carry the values computed by the sender. Decoding builds the value wi
 
 The node listens on `/ip4/<host>/tcp/<port>`, from `config.json`, and dials every multiaddress in `nodes`.
 
+Each outgoing connection uses a fresh source port (`DialOpts::allocate_new_port`) instead of reusing the listening port. A node restarted immediately can then reconnect while the previous TCP connection is still closing. Peers are dialed only at startup.
+
 ## Transaction propagation
 
 Nodes share transactions on the gossipsub topic `rustchain-transactions`. Every `ANNOUNCE_INTERVAL` the node publishes the mempool entries it has not sent or received yet. An entry stays unannounced while no peer is subscribed, so a transaction created before the first connection still reaches the network.

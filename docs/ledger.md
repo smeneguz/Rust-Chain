@@ -1,5 +1,14 @@
 # Ledger
 
+## Local study setup (2026-11-12)
+
+### Fresh source ports for peer connections
+
+- **What:** outgoing peer connections now use `DialOpts::allocate_new_port` instead of the default best-effort reuse of the listening port.
+- **Why / evidence:** the real-process laboratory reproduced a node restoring its balance after a restart but failing to reconnect and resume the two-validator chain. The failure is intermittent: on 2026-12-16, without the change, 2 of 6 runs of `scripts/verifica_laboratorio.py` timed out waiting for the chain to resume; with the change, 0 of 6 failed. Waiting two seconds before restarting did not resolve it. libp2p's default dial options reuse an existing port when possible; requesting a fresh source port avoids that reuse during reconnection. The sample is small, so this supports the cause rather than proving it.
+- **Validation:** `scripts/verifica_laboratorio.py` checks a transfer, a payment proof from the peer, balance restoration and resumed block production after an immediate restart. It also waits for the first listener before starting the second node, because the original network only dials configured peers at startup.
+- **Outcome:** the real-process check passes with fresh source ports, and all 142 workspace tests still pass on macOS arm64 with Rust 1.88.0. The session 5 initial worktree also compiles. Other historical snapshots and the alternative cryptographic feature sets were not individually tested during this setup.
+
 ## Repository
 
 ### History organized by topic

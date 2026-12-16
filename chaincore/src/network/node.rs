@@ -12,7 +12,7 @@ use libp2p::{
     futures::StreamExt,
     gossipsub::{self, IdentTopic},
     request_response::{self, OutboundRequestId, ResponseChannel},
-    swarm::SwarmEvent,
+    swarm::{dial_opts::DialOpts, SwarmEvent},
     Multiaddr, PeerId, Swarm,
 };
 use log::{info, warn};
@@ -74,7 +74,14 @@ impl Network {
         swarm.listen_on(settings.listen_address.parse()?)?;
 
         for peer in &settings.peers {
-            swarm.dial(peer.parse::<Multiaddr>()?)?;
+            // A fresh source port also permits reconnecting immediately after
+            // a restart, while the previous TCP connection is still closing.
+            swarm.dial(
+                DialOpts::unknown_peer_id()
+                    .address(peer.parse::<Multiaddr>()?)
+                    .allocate_new_port()
+                    .build(),
+            )?;
         }
 
         Ok(Self {
