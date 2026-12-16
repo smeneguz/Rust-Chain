@@ -48,7 +48,7 @@ cd .studio/esercizi/sessione-05-inizio
 cargo +1.88.0 test --workspace --locked
 ```
 
-Il comando crea una cartella e un ramo dedicato; puoi modificare e salvare lì il tuo esercizio. Non cambia il ramo `studio` né sovrascrive cartelle esistenti. I vecchi commit non contengono la guida e il file di toolchain aggiunti ora: usa esplicitamente `+1.88.0`. La compatibilità dei singoli snapshot storici non è stata verificata tutta; possono emergere differenze nelle dipendenze o nelle API.
+Il comando crea una cartella e un ramo dedicato; puoi modificare e salvare lì il tuo esercizio. Non cambia il ramo `corso` né sovrascrive cartelle esistenti. I vecchi commit non contengono la guida e il file di toolchain aggiunti ora: usa esplicitamente `+1.88.0`. La compatibilità dei singoli snapshot storici non è stata verificata tutta; possono emergere differenze nelle dipendenze o nelle API.
 
 Per leggere la soluzione dal progetto principale:
 

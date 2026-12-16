@@ -73,6 +73,8 @@ scripts/             strumenti locali Python, senza dipendenze aggiuntive
 .studio/             configurazioni, chiavi, catene ed esercizi personali (ignorati da Git)
 ```
 
+Questo è il ramo `corso`: la soluzione di riferimento del corso con gli strumenti di studio. La mia implementazione, scritta da zero, è nel ramo `main`, con una storia indipendente.
+
 I primi **74 commit**, fino a `c8eb75e`, sono la storia originale del corso; le aggiunte per lo studio sono commit separati successivi. Il ledger cita riferimenti storici (`history-original`, `network`) non inclusi nella storia ricevuta.
 
 Slide e `Cargo.lock` sono invariati. Il codice Rust ha una sola modifica rispetto al corso, in `network/node.rs`: le connessioni in uscita usano una nuova porta sorgente, per consentire la riconnessione dopo un riavvio rapido. Il problema e la verifica sono registrati nel [ledger](docs/ledger.md); `git diff c8eb75e -- chaincore/ bin/` mostra tutte le differenze dal codice originale.
