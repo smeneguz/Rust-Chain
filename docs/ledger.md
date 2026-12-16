@@ -2,6 +2,12 @@
 
 ## Local study setup (2026-11-12)
 
+### Study materials and reproducible environment
+
+- **What:** added an Italian entry point, a map of all 20 sessions to slides and historical commits, study notes, a progress checklist, isolated exercise worktrees and local PoA/PoW lab preparation. Rust 1.88.0 is selected per repository; the supplied lockfile is unchanged.
+- **Why / evidence:** the course bundle includes all materials and 74 commits but no README. The machine's default Rust 1.85 cannot compile the locked libp2p dependencies. The toolchain file also installs `rustfmt` and `clippy`, so lint runs on the same compiler.
+- **Outcome:** the original course history is unchanged up to `c8eb75e`; study additions are separate commits on top of it. Generated identities and chain data stay in the ignored `.studio/` directory. `cargo fmt --check` passes; `cargo clippy` reports only style warnings in the original course code, left as is so that the code matches the slides.
+
 ### Fresh source ports for peer connections
 
 - **What:** outgoing peer connections now use `DialOpts::allocate_new_port` instead of the default best-effort reuse of the listening port.
